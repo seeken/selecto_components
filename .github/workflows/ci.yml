@@ -1,10 +1,10 @@
 name: CI
 
+# selecto_components is deprecated (replaced by selecto_views) and its CI needs
+# the private selecto_templates repository, which GitHub-hosted runners cannot
+# read. Automatic runs are off; start one by hand if ever needed.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 env:
   ELIXIR_VERSION: "1.20.0"
