@@ -33,7 +33,7 @@ defmodule SelectoComponents.ExportedViews.Renderer do
 
   defp build_render_payload(assigns, params) do
     %{
-      selecto: assigns.selecto,
+      selecto: cache_metadata(assigns.selecto),
       views: assigns.views,
       query_results: assigns.query_results,
       view_meta: Map.put(assigns.view_meta || %{}, :row_click_action, ""),
@@ -47,6 +47,27 @@ defmodule SelectoComponents.ExportedViews.Renderer do
       component_errors: []
     }
   end
+
+  # Cached results need display metadata, never a live runtime or executable
+  # query-builder closures. New reads reopen the authorized snapshot runtime.
+  defp cache_metadata(%Selecto{} = selecto) do
+    %{selecto | connection: nil, runtime: nil}
+    |> Map.to_list()
+    |> Map.new(fn {key, value} -> {key, cache_metadata(value)} end)
+  end
+
+  defp cache_metadata(value)
+       when is_function(value) or is_pid(value) or is_port(value) or is_reference(value), do: nil
+
+  defp cache_metadata(value) when is_map(value),
+    do: Map.new(Map.to_list(value), fn {key, item} -> {key, cache_metadata(item)} end)
+
+  defp cache_metadata(value) when is_list(value), do: Enum.map(value, &cache_metadata/1)
+
+  defp cache_metadata(value) when is_tuple(value),
+    do: value |> Tuple.to_list() |> Enum.map(&cache_metadata/1) |> List.to_tuple()
+
+  defp cache_metadata(value), do: value
 
   defp render_stats(render_payload) do
     row_count = row_count(render_payload.query_results)

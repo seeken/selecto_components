@@ -86,7 +86,9 @@ defmodule SelectoComponents.ExportSnapshots do
   end
 
   defp persistable_term?(term) when is_map(term) do
-    Enum.all?(term, fn {key, value} -> persistable_term?(key) and persistable_term?(value) end)
+    Enum.all?(Map.to_list(term), fn {key, value} ->
+      persistable_term?(key) and persistable_term?(value)
+    end)
   end
 
   defp persistable_term?(_term), do: true
