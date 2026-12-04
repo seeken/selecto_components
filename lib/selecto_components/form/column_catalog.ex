@@ -139,7 +139,7 @@ defmodule SelectoComponents.Form.ColumnCatalog do
   def query_surface_by_field(_selecto), do: %{}
 
   defp base_selecto(%Selecto{} = selecto) do
-    Selecto.configure(
+    Selecto.configure!(
       selecto.domain,
       selecto.runtime || Selecto.Runtime.Context.new(selecto.adapter, selecto.connection),
       adapter: selecto.adapter,

@@ -9,7 +9,7 @@ defmodule SelectoComponents.ExportedViews.Renderer do
   def render_snapshot(snapshot, opts \\ []) when is_map(snapshot) do
     with {:ok, runtime} <- SelectoComponents.RuntimeProvider.resolve(snapshot, opts) do
       selecto =
-        Selecto.configure(snapshot.domain, runtime.connection,
+        Selecto.configure!(snapshot.domain, runtime.connection,
           adapter: runtime.adapter,
           validate: false
         )
