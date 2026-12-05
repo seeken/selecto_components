@@ -47,11 +47,11 @@ defmodule SelectoComponents.MixProject do
       {:phoenix_live_view, "~> 1.1.4 or ~> 1.2.0"},
       # {:phoenix_html_helpers, "~> 1.0"},
       ecosystem_dep(:selecto, "selecto",
-        ref: "02f0ef3a0f2c6a0b061dfb6aa02bff297df214cf",
+        ref: "083fa73d36aeca5ea4f0266fbd83628183ba64ca",
         override: true
       ),
       ecosystem_dep(:selecto_templates, "selecto_templates",
-        ref: "748c0d24fdb3193018f61cd60776d97ab97e2be7"
+        ref: "c5c40548f1dd011bd8799ecb6f5fc8e615ae0119"
       ),
       {:uuid, "~> 1.1"},
       {:ex_doc, "~> 0.29.1", only: :dev, runtime: false},
