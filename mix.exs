@@ -51,7 +51,7 @@ defmodule SelectoComponents.MixProject do
         override: true
       ),
       ecosystem_dep(:selecto_templates, "selecto_templates",
-        ref: "d4e8ccc679e646997d17c219bb4f6d6b100d59fa"
+        ref: "303718c1770a95540583473f14ab665aaf4c3d72"
       ),
       {:uuid, "~> 1.1"},
       {:ex_doc, "~> 0.29.1", only: :dev, runtime: false},
