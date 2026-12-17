@@ -11,6 +11,9 @@ env:
   OTP_VERSION: "29.0"
   SELECTO_ECOSYSTEM_USE_LOCAL: "1"
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Test & Quality
@@ -21,25 +24,27 @@ jobs:
 
     steps:
       - name: Checkout selecto_components
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: selecto_components
+          persist-credentials: false
 
       - name: Checkout selecto
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: selecto-elixir/selecto
           ref: main
           path: selecto
+          persist-credentials: false
 
       - name: Set up Elixir
-        uses: erlef/setup-beam@v1
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
         with:
           elixir-version: ${{ env.ELIXIR_VERSION }}
           otp-version: ${{ env.OTP_VERSION }}
 
       - name: Cache dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             selecto_components/deps
