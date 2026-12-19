@@ -81,10 +81,10 @@ def deps do
 end
 ```
 
-## Formal verification
+## Exhaustive state-space checks
 
 `mix selecto_components.verify --output PATH` exhaustively checks the built-in
-action-visibility model. It proves that target decisions and host capability
+action-visibility finite model. It checks that target decisions and host capability
 policy combine monotonically: hidden outranks disabled, disabled outranks
 enabled, and stricter policy cannot reveal an action.
 
