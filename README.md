@@ -1,6 +1,10 @@
 # SelectoComponents
 
-> Alpha software. Expect API and behavior changes while the core LiveView package continues to settle.
+> **Deprecated:** `selecto_components` is a legacy UI package and is no longer
+> the primary UI surface. For active development, use
+> **[`selecto_views`](https://github.com/seeken/selecto_views)** for the
+> Phoenix LiveView Explorer UI, or **`<selecto-explorer>`** Web Components
+> (used in **[`@selecto/cloudflare`](https://github.com/seeken/selecto-cloudflare)**).
 
 `selecto_components` provides Phoenix LiveView components for building interactive query UIs on top of `selecto`.
 
