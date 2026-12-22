@@ -30,11 +30,16 @@ defmodule SelectoComponents.Modal.IframeModal do
 
   @impl true
   def update(assigns, socket) do
-    {:ok, assign(socket, assigns)}
+    socket = assign(socket, assigns)
+
+    # The assign can come straight from a host or an earlier modal payload.
+    {:ok, assign(socket, :iframe_url, RowActions.sanitize_url(socket.assigns[:iframe_url]))}
   end
 
   @impl true
   def render(assigns) do
+    assigns = assign(assigns, :iframe_url, RowActions.sanitize_url(assigns[:iframe_url]))
+
     ~H"""
     <div>
       <.modal

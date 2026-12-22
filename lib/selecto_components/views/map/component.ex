@@ -550,11 +550,16 @@ defmodule SelectoComponents.Views.Map.Component do
               const kind = feature?.properties?.feature_kind || "point";
 
               if (kind === "track_arrow") {
-                const symbol = feature?.properties?.arrow_symbol || "→";
+                const arrow = document.createElement("span");
+                arrow.textContent = String(feature?.properties?.arrow_symbol || "→");
+                arrow.style.color = String(color);
+                arrow.style.fontSize = "14px";
+                arrow.style.fontWeight = "700";
+                arrow.style.lineHeight = "1";
                 const marker = window.L.marker([lat, lng], {
                   icon: window.L.divIcon({
                     className: "selecto-track-arrow-icon",
-                    html: `<span style="color:${color};font-size:14px;font-weight:700;line-height:1;">${symbol}</span>`,
+                    html: arrow,
                     iconSize: [14, 14],
                     iconAnchor: [7, 7]
                   })
@@ -610,7 +615,11 @@ defmodule SelectoComponents.Views.Map.Component do
             bindPopup(layer, popup) {
               if (!layer) return;
               if (popup === null || popup === undefined || popup === "") return;
-              layer.bindPopup(String(popup));
+
+              // Leaflet parses a string as HTML. Row data stays text.
+              const content = document.createElement("div");
+              content.textContent = String(popup);
+              layer.bindPopup(content);
             },
 
             createLayer(feature, useCluster) {
@@ -1559,11 +1568,24 @@ defmodule SelectoComponents.Views.Map.Component do
     ]
   end
 
-  defp css_color?(value) do
-    String.match?(value, ~r/^#[0-9A-Fa-f]{3,8}$/) or
-      String.match?(value, ~r/^rgba?\(.+\)$/i) or
-      String.match?(value, ~r/^hsla?\(.+\)$/i)
+  # Colors reach style attributes and Leaflet options, so a value is a color
+  # only when all of it is one of these forms.
+  @hex_color ~r/\A#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})\z/i
+  @rgb_color ~r/\Argba?\(\s*\d{1,3}%?(?:\s*,\s*|\s+)\d{1,3}%?(?:\s*,\s*|\s+)\d{1,3}%?(?:\s*[,\/]\s*(?:\d{1,3}%|\d?\.\d{1,6}|[01]))?\s*\)\z/i
+  @hsl_color ~r/\Ahsla?\(\s*\d{1,3}(?:deg)?(?:\s*,\s*|\s+)\d{1,3}%(?:\s*,\s*|\s+)\d{1,3}%(?:\s*[,\/]\s*(?:\d{1,3}%|\d?\.\d{1,6}|[01]))?\s*\)\z/i
+  @named_colors ~w(
+    aqua black blue brown coral crimson cyan fuchsia gold gray green grey indigo lime magenta
+    maroon navy olive orange pink purple red salmon silver teal tomato turquoise violet white
+    yellow
+  )
+
+  @doc false
+  def css_color?(value) when is_binary(value) do
+    value =~ @hex_color or value =~ @rgb_color or value =~ @hsl_color or
+      String.downcase(value) in @named_colors
   end
+
+  def css_color?(_value), do: false
 
   defp show_layer_legend?(layers) when is_list(layers), do: length(visible_layers(layers)) > 1
   defp show_layer_legend?(_), do: false

@@ -62,7 +62,7 @@ defmodule SelectoComponents.DenormalizationDetectorTest do
       }
     }
 
-    Selecto.configure(domain, [hostname: "localhost"], validate: false)
+    Selecto.configure!(domain, [hostname: "localhost"], validate: false)
   end
 
   defp nested_join_selecto do
@@ -184,7 +184,7 @@ defmodule SelectoComponents.DenormalizationDetectorTest do
       joins: %{members: %{type: :left, name: "members"}}
     }
 
-    base = Selecto.configure(domain, [hostname: "localhost"], validate: false)
+    base = Selecto.configure!(domain, [hostname: "localhost"], validate: false)
 
     joins = %{
       members: %{

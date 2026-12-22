@@ -60,7 +60,7 @@ defmodule SelectoComponents.Views.Aggregate.GridSelectionTest do
       joins: %{}
     }
 
-    selecto = Selecto.configure(domain, nil)
+    selecto = Selecto.configure!(domain, nil)
     prior = {"tenant", "filters", %{"filter" => "tenant", "comp" => "=", "value" => "a"}}
     socket = %{assigns: %{selecto: selecto, view_config: %{filters: [prior]}, used_params: %{}}}
 

@@ -11,6 +11,7 @@ defmodule SelectoComponents.ExportedViews.Manager do
   alias SelectoComponents.ExportedViews
   alias SelectoComponents.ExportedViews.Service
   alias SelectoComponents.ExportedViews.Snippets
+  alias SelectoComponents.HostScope
 
   @impl true
   def mount(socket) do
@@ -523,6 +524,13 @@ defmodule SelectoComponents.ExportedViews.Manager do
 
     error.summary <> ": " <> error.user_message
   end
+
+  defp exported_view_error_message({:invalid_ip_allowlist, entries}, _opts) do
+    "The IP allowlist has entries that are not an IP address or CIDR range: " <>
+      Enum.join(entries, ", ")
+  end
+
+  defp exported_view_error_message(%HostScope.Error{message: message}, _opts), do: message
 
   defp exported_view_error_message(reason, opts) do
     error =

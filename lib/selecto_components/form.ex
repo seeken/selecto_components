@@ -312,6 +312,7 @@ defmodule SelectoComponents.Form do
               view_config={@view_config}
               path={Map.get(assigns, :path) || Map.get(assigns, :my_path)}
               tenant_context={Map.get(assigns, :tenant_context)}
+              selecto_scope_baseline={Map.get(assigns, :selecto_scope_baseline)}
             />
           </TabPanel.panel>
         </div>

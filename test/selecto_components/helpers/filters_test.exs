@@ -31,7 +31,7 @@ defmodule SelectoComponents.Helpers.FiltersTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp text_search_selecto do
@@ -56,7 +56,7 @@ defmodule SelectoComponents.Helpers.FiltersTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp datetime_selecto do
@@ -77,7 +77,7 @@ defmodule SelectoComponents.Helpers.FiltersTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp epoch_datetime_selecto do
@@ -102,7 +102,7 @@ defmodule SelectoComponents.Helpers.FiltersTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp uuid_selecto do
@@ -123,7 +123,7 @@ defmodule SelectoComponents.Helpers.FiltersTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp time_selecto do
@@ -144,7 +144,7 @@ defmodule SelectoComponents.Helpers.FiltersTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   describe "filter_recurse/3 text prefix buckets" do
@@ -407,7 +407,7 @@ defmodule SelectoComponents.Helpers.FiltersTest do
       }
 
       assert [{^field, {:datetime_part, :isodow, {:in, [1]}}}] =
-               Filters.filter_recurse(Selecto.configure(domain, nil), filters, "filters")
+               Filters.filter_recurse(Selecto.configure!(domain, nil), filters, "filters")
     end
   end
 

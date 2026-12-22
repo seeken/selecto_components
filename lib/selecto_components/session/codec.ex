@@ -483,7 +483,6 @@ defmodule SelectoComponents.Session.Codec do
       "popup_field",
       "color_field",
       "tile_url",
-      "attribution",
       "background_mode",
       "coordinate_mode",
       "image_overlay_url",

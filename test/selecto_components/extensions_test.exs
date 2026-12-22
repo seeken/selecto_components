@@ -43,6 +43,6 @@ defmodule SelectoComponents.ExtensionsTest do
       extensions: [MarkerExtension]
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 end

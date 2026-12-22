@@ -205,6 +205,13 @@ mix selecto.gen.saved_views MyApp.SavedView MyApp.SavedViewContext
 
 Use `SelectoComponents.ExportedViews` when you want signed iframe/embed snapshots of current views.
 
+Exported views and scheduled exports save the row scope of the host's Selecto
+and reapply it on every run. If that scope cannot be saved, the export is not
+created. A snapshot without a scope, such as one saved by an earlier version, is
+refused and has to be recreated. When an export has a `tenant_context` but the
+domain has no `tenant_field`, the runtime provider must confirm the tenant its
+connection belongs to by returning `metadata: %{tenant_id: id}`.
+
 ### Bounded grids and paired selection
 
 Aggregate grids use two visible axes and one measure, without SQL rollup.

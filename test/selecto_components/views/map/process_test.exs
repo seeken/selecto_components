@@ -137,7 +137,7 @@ defmodule SelectoComponents.Views.Map.ProcessTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil, validate: false)
+    Selecto.configure!(domain, nil, validate: false)
   end
 
   defp geometry_selecto do
@@ -159,6 +159,6 @@ defmodule SelectoComponents.Views.Map.ProcessTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil, validate: false)
+    Selecto.configure!(domain, nil, validate: false)
   end
 end

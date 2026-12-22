@@ -99,7 +99,7 @@ defmodule SelectoComponents.Security.LiveViewAdversarialTest do
   end
 
   defp host_selecto(opts \\ []) do
-    Selecto.configure(domain(), self(), Keyword.merge([adapter: CaptureAdapter], opts))
+    Selecto.configure!(domain(), self(), Keyword.merge([adapter: CaptureAdapter], opts))
   end
 
   defp socket(selecto) do
@@ -1026,7 +1026,7 @@ defmodule SelectoComponents.Security.LiveViewAdversarialTest do
         connection = %{mode: mode, password: "hunter2-secret"}
 
         selecto =
-          Selecto.configure(domain(), connection, adapter: LeakyRawAdapter, validate: false)
+          Selecto.configure!(domain(), connection, adapter: LeakyRawAdapter, validate: false)
 
         assert {:error, %Selecto.Error{} = error} =
                  DBSupport.execute_raw_query(selecto, "SELECT count(*) FROM films", [])
@@ -1048,7 +1048,7 @@ defmodule SelectoComponents.Security.LiveViewAdversarialTest do
           internal: true
         })
 
-      selecto = Selecto.configure(internal_domain, self(), adapter: CaptureAdapter)
+      selecto = Selecto.configure!(internal_domain, self(), adapter: CaptureAdapter)
 
       params =
         detail_params(%{

@@ -7,7 +7,7 @@ defmodule SelectoComponents.Security.SqlInjectionTest do
   alias SelectoComponents.Views.Graph.Process, as: GraphProcess
 
   defp selecto do
-    Selecto.configure(
+    Selecto.configure!(
       %{
         name: "SqlInjectionTest",
         source: %{

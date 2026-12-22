@@ -12,6 +12,7 @@ defmodule SelectoComponents.Execution.QueryHelpers do
   alias SelectoComponents.Views.Aggregate.GridSafety
   alias SelectoComponents.Views.Detail.Options, as: DetailOptions
   alias SelectoComponents.Views.Detail.QueryPagination
+  alias SelectoComponents.Views.Map.Process, as: MapProcess
 
   def execute_query_with_pagination(selecto, params, view_meta, socket) do
     cond do
@@ -22,9 +23,25 @@ defmodule SelectoComponents.Execution.QueryHelpers do
         execute_aggregate_query_with_pagination(selecto, params, view_meta, socket)
 
       true ->
-        {execute_query_with_metadata(selecto), view_meta, nil}
+        {selecto |> limit_map_rows() |> execute_query_with_metadata(), view_meta, nil}
     end
   end
+
+  # A map draws every row it reads, so its query is always bounded.
+  defp limit_map_rows(%Selecto{set: %{map_layers: _layers} = set} = selecto) do
+    limit =
+      case Map.get(set, :map_max_points) do
+        max_points when is_integer(max_points) and max_points > 0 ->
+          min(max_points, MapProcess.max_points_limit())
+
+        _missing ->
+          MapProcess.max_points_limit()
+      end
+
+    Selecto.limit(selecto, limit)
+  end
+
+  defp limit_map_rows(selecto), do: selecto
 
   def build_query_cache_debug_info(detail_cache, params, rows, columns, aliases) do
     cond do

@@ -149,6 +149,119 @@ defmodule SelectoComponents.Execution.PlanTest do
     assert result.execution_error
   end
 
+  test "a filter flagged as a section is validated or refused, never just executed" do
+    socket = base_socket()
+    {:ok, contract, _diagnostics} = QueryContract.json_document(socket.assigns.selecto)
+
+    contract =
+      update_in(contract["fields"], fn fields ->
+        Enum.map(
+          fields,
+          &if(&1["id"] == "language", do: Map.put(&1, "filterable", false), else: &1)
+        )
+      end)
+
+    socket = Component.assign(socket, :query_contract, contract)
+
+    for flag <- [true, "true", "Y"],
+        extra <- [%{}, %{"conjunction" => "AND"}, %{"conjunction" => "XOR"}] do
+      params =
+        "language"
+        |> filter_params("=", "English")
+        |> update_in(["filters", "k0"], &(&1 |> Map.merge(extra) |> Map.put("is_section", flag)))
+
+      plan = Plan.build(params, socket)
+      assert plan.validation_errors != [], inspect({flag, extra})
+      refute {"language", "English"} in Map.get(plan.selecto.set, :filtered, [])
+      refute Executor.run(plan, socket).executed
+    end
+  end
+
+  test "every spelling of the section flag builds the same section" do
+    for flag <- [true, "true", "Y"] do
+      params = filter_params("language", "=", "English")
+
+      section = %{
+        "uuid" => "s1",
+        "section" => "filters",
+        "is_section" => flag,
+        "conjunction" => "OR",
+        "index" => "0"
+      }
+
+      params =
+        params
+        |> put_in(["filters", "k0", "section"], "s1")
+        |> put_in(["filters", "k1"], section)
+
+      plan = Plan.build(params, base_socket())
+      assert plan.validation_errors == []
+      assert {:or, [{"language", "English"}]} in plan.selecto.set.filtered
+    end
+  end
+
+  test "graph color_by is validated before the query runs" do
+    socket = base_socket()
+    {:ok, contract, _diagnostics} = QueryContract.json_document(socket.assigns.selecto)
+
+    contract =
+      update_in(contract["fields"], fn fields ->
+        Enum.map(
+          fields,
+          &if(&1["id"] == "language", do: Map.put(&1, "groupable", false), else: &1)
+        )
+      end)
+
+    socket = Component.assign(socket, :query_contract, contract)
+
+    params = %{
+      "view_mode" => "graph",
+      "x_axis" => %{"k0" => %{"field" => "id", "index" => "0", "uuid" => "x"}},
+      "y_axis" => %{
+        "k0" => %{"field" => "id", "function" => "count", "index" => "0", "uuid" => "y"}
+      }
+    }
+
+    assert Plan.build(params, socket).validation_errors == []
+
+    colored =
+      Map.put(params, "color_by", %{
+        "k0" => %{"field" => "language", "index" => "0", "uuid" => "c"}
+      })
+
+    plan = Plan.build(colored, socket)
+    assert plan.validation_errors != []
+    refute Executor.run(plan, socket).executed
+  end
+
+  test "bulk actions add the primary key to the detail query as a hidden column" do
+    contract = %{
+      actions: %{
+        archive: %{id: :archive, label: "Archive", scope: :bulk, execution: %{operation: :update}}
+      }
+    }
+
+    params = %{
+      "view_mode" => "detail",
+      "selected" => %{"k0" => %{"field" => "language", "index" => "0", "uuid" => "d1"}}
+    }
+
+    for {socket, id?} <- [
+          {base_socket(), false},
+          {Component.assign(base_socket(), :action_contract, contract), true},
+          {Component.assign(
+             base_socket(),
+             :selecto,
+             put_in(selecto().domain[:actions], contract.actions)
+           ), true}
+        ] do
+      {sql, _params} = Plan.build(params, socket).selecto |> Selecto.to_sql()
+      [select, _from] = String.split(sql, ~r/\bfrom\b/i, parts: 2)
+      assert select =~ "language"
+      assert select =~ ~r/selecto_root\."?id/ == id?
+    end
+  end
+
   test "build keeps query-library segments alongside visual filters" do
     socket =
       base_socket()
@@ -208,7 +321,7 @@ defmodule SelectoComponents.Execution.PlanTest do
     sql = fn adapter ->
       host =
         domain
-        |> Selecto.configure(Selecto.Runtime.Context.new(adapter, :compile_only),
+        |> Selecto.configure!(Selecto.Runtime.Context.new(adapter, :compile_only),
           validate: false
         )
         |> Selecto.filter([{"org_key", "t1"}])
@@ -267,7 +380,7 @@ defmodule SelectoComponents.Execution.PlanTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp joined_selecto do
@@ -307,7 +420,7 @@ defmodule SelectoComponents.Execution.PlanTest do
       joins: %{customer: %{type: :left}}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp tenant_selecto do
@@ -330,7 +443,7 @@ defmodule SelectoComponents.Execution.PlanTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp query_library_selecto do
@@ -360,7 +473,7 @@ defmodule SelectoComponents.Execution.PlanTest do
       }
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp filter_params(field, comparator, value) do

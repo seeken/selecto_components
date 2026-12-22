@@ -5,6 +5,7 @@ defmodule SelectoComponents.ExportedViews.Service do
   alias SelectoComponents.ExportedViews.IPAllowlist
   alias SelectoComponents.ExportedViews.Renderer
   alias SelectoComponents.ExportedViews.Token
+  alias SelectoComponents.HostScope
   alias SelectoComponents.QueryContract
 
   @type resolve_result ::
@@ -14,12 +15,19 @@ defmodule SelectoComponents.ExportedViews.Service do
   @spec create(module(), map(), map(), keyword()) :: {:ok, map()} | {:error, term()}
   def create(adapter, assigns, attrs, opts \\ []) do
     adapter_opts = Keyword.get(opts, :adapter_opts, [])
-    create_attrs = ExportedViews.build_create_attrs(assigns, attrs)
 
-    with {:ok, view} <- adapter.create_exported_view(create_attrs, adapter_opts),
+    with {:ok, create_attrs} <- build_create_attrs(assigns, attrs),
+         :ok <- IPAllowlist.validate(create_attrs.ip_allowlist_text),
+         {:ok, view} <- adapter.create_exported_view(create_attrs, adapter_opts),
          {:ok, view} <- regenerate(adapter, view, opts) do
       {:ok, view}
     end
+  end
+
+  defp build_create_attrs(assigns, attrs) do
+    {:ok, ExportedViews.build_create_attrs(assigns, attrs)}
+  rescue
+    error in HostScope.Error -> {:error, error}
   end
 
   @spec regenerate(module(), map(), keyword()) :: {:ok, map()} | {:error, term()}
@@ -77,7 +85,8 @@ defmodule SelectoComponents.ExportedViews.Service do
         with :ok <- ensure_active(view),
              :ok <- Token.verify(view, signature, endpoint: Keyword.fetch!(opts, :endpoint)),
              true <- IPAllowlist.allowed?(view, request_ip),
-             :ok <- authorize_embed_access(view, opts) do
+             :ok <- authorize_embed_access(view, opts),
+             :ok <- ensure_scoped_snapshot(view) do
           do_resolve(adapter, view, opts)
         else
           {:error, :invalid} -> {:error, :invalid_signature}
@@ -161,6 +170,14 @@ defmodule SelectoComponents.ExportedViews.Service do
     :ok
   rescue
     _ -> :ok
+  end
+
+  # Payloads cached from a snapshot that lost its row scope may hold rows of
+  # other tenants, so such an export is refused before its cache is read.
+  defp ensure_scoped_snapshot(view) do
+    with {:ok, snapshot} <- ExportedViews.decode_snapshot(view),
+         {:ok, _scope} <- HostScope.fetch(snapshot),
+         do: :ok
   end
 
   defp ensure_active(view) do

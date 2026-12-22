@@ -5,6 +5,16 @@ defmodule SelectoComponents.RuntimeProvider do
   Snapshots intentionally contain no connection handle or connection options.
   Host applications provide a runtime at render time, directly or through a
   provider configured under `:selecto_components, :runtime_provider`.
+
+  The snapshot restores the row scope the host attached when it was made, so a
+  provider supplies only the connection. A host that isolates tenants by
+  connection, with no tenant field or filter in the query, confirms the tenant
+  the connection belongs to; otherwise a snapshot that names a tenant is
+  refused:
+
+      def resolve_runtime(%{tenant_context: %{tenant_id: id}}) do
+        {:ok, %{adapter: MyAdapter, connection: MyApp.pool_for(id), metadata: %{tenant_id: id}}}
+      end
   """
 
   @callback resolve_runtime(map()) ::

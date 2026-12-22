@@ -706,6 +706,34 @@ defmodule SelectoComponents.Helpers.Filters do
     end
   end
 
+  @section_flags ["Y", true, "true"]
+  @section_conjunctions ["AND", "OR"]
+
+  @doc """
+  Whether a submitted filter row is a logical AND/OR section.
+
+  Validation and execution both decide with this one predicate, so a row is
+  either a section, which compares nothing itself, or a filter that is
+  validated. A row flagged as a section that lacks a section's id or
+  conjunction, or that also names a field, is not a section.
+  """
+  @spec section?(term()) :: boolean()
+  def section?(%{"is_section" => flag, "uuid" => uuid, "conjunction" => conjunction} = row)
+      when flag in @section_flags and is_binary(uuid) and uuid != "" and
+             conjunction in @section_conjunctions,
+      do: Map.get(row, "filter") in [nil, ""]
+
+  def section?(_row), do: false
+
+  @doc """
+  Whether a row claims to be a section without being one. Such a row is refused.
+  """
+  @spec malformed_section?(term()) :: boolean()
+  def malformed_section?(%{"is_section" => flag} = row) when flag in @section_flags,
+    do: not section?(row)
+
+  def malformed_section?(_row), do: false
+
   # Each section is expanded at most once. A section that names itself, a
   # cycle of sections, or a section referenced from several places is refused
   # instead of recursing forever or multiplying the work.
@@ -760,36 +788,26 @@ defmodule SelectoComponents.Helpers.Filters do
     end
   end
 
-  defp process_filter_item(
-         selecto,
-         filters,
-         %{
-           "is_section" => "Y",
-           "uuid" => uuid,
-           "conjunction" => conj
-         },
-         mode,
-         visited
-       ) do
-    conjunction_atom =
-      case conj do
-        "AND" -> :and
-        "OR" -> :or
-        _ -> :and
-      end
+  defp process_filter_item(selecto, filters, filter_item, mode, visited) do
+    cond do
+      section?(filter_item) -> process_section(selecto, filters, filter_item, mode, visited)
+      malformed_section?(filter_item) -> {{:skip, :malformed_filter_section}, visited}
+      true -> {process_single_filter(selecto, filters, filter_item, mode), visited}
+    end
+  end
+
+  defp process_section(selecto, filters, %{"uuid" => uuid} = section, mode, visited) do
+    conjunction = if section["conjunction"] == "OR", do: :or, else: :and
 
     if MapSet.member?(visited, uuid) do
       {{:skip, {:repeated_filter_section, uuid}}, visited}
     else
       case recurse_section(selecto, filters, uuid, mode, MapSet.put(visited, uuid)) do
-        {:ok, nested_filters, visited} -> {{:ok, [{conjunction_atom, nested_filters}]}, visited}
+        {:ok, nested_filters, visited} -> {{:ok, [{conjunction, nested_filters}]}, visited}
         {:error, _error} = error -> {error, visited}
       end
     end
   end
-
-  defp process_filter_item(selecto, filters, filter_item, mode, visited),
-    do: {process_single_filter(selecto, filters, filter_item, mode), visited}
 
   # Process a single filter with error handling
   defp process_single_filter(selecto, _filters, f, _mode) when is_map(f) do

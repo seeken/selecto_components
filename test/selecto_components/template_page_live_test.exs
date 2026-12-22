@@ -158,7 +158,7 @@ defmodule SelectoComponents.TemplatePageLiveTest do
     defp authorize(_source, _effect) do
       selecto =
         domain()
-        |> Selecto.configure(:compile_only,
+        |> Selecto.configure!(:compile_only,
           adapter: SelectoComponents.TestAdapter,
           validate: false
         )

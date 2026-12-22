@@ -57,7 +57,7 @@ defmodule SelectoComponents.Views.Map.FormTest do
     %{
       id: "map-form-test",
       theme: Theme.default_theme(:light),
-      selecto: Selecto.configure(domain, nil, validate: false),
+      selecto: Selecto.configure!(domain, nil, validate: false),
       view_config: %{
         views: %{
           map: %{
@@ -109,7 +109,7 @@ defmodule SelectoComponents.Views.Map.FormTest do
     %{
       id: "map-form-lat-lon-test",
       theme: Theme.default_theme(:light),
-      selecto: Selecto.configure(domain, nil, validate: false),
+      selecto: Selecto.configure!(domain, nil, validate: false),
       view_config: %{
         views: %{
           map: %{

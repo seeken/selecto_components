@@ -9,7 +9,7 @@ defmodule SelectoComponents.Session.URL do
   alias SelectoComponents.QueryLibrary
 
   @map_param_keys ~w(
-    geometry_field popup_field color_field tile_url attribution background_mode
+    geometry_field popup_field color_field tile_url background_mode
     coordinate_mode image_overlay_url image_overlay_bounds image_overlay_opacity
     image_overlay_rotation default_zoom center_lat center_lng fit_bounds max_points cluster
   )

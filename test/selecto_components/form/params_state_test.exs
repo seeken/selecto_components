@@ -35,7 +35,7 @@ defmodule SelectoComponents.Form.ParamsStateTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp presentation_selecto do
@@ -89,7 +89,7 @@ defmodule SelectoComponents.Form.ParamsStateTest do
       }
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp base_socket(views \\ nil) do
@@ -1922,7 +1922,7 @@ defmodule SelectoComponents.Form.ParamsStateTest do
     assert params["popup_field"] == "name"
     assert params["color_field"] == "status"
     assert params["tile_url"] == "https://tiles.example.test/{z}/{x}/{y}.png"
-    assert params["attribution"] == "Example attribution"
+    refute Map.has_key?(params, "attribution")
     assert params["background_mode"] == "image_overlay"
     assert params["coordinate_mode"] == "local_xy"
     assert params["image_overlay_url"] == "https://assets.example.test/yard.png"
@@ -2033,7 +2033,7 @@ defmodule SelectoComponents.Form.ParamsStateTest do
     assert params["fit_bounds"] == "false"
     assert params["cluster"] == "true"
     assert params["tile_url"] == "https://tiles.example.test/{z}/{x}/{y}.png"
-    assert params["attribution"] == "Saved attribution"
+    refute Map.has_key?(params, "attribution")
     assert params["background_mode"] == "image_overlay"
     assert params["coordinate_mode"] == "local_xy"
     assert params["image_overlay_url"] == "https://assets.example.test/yard-saved.png"

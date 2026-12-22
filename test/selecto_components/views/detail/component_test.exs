@@ -20,7 +20,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp selecto_with_bulk_action do
@@ -52,7 +52,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
       }
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
     |> Map.put(:set, %{
       columns: [
         %{"field" => "id", "alias" => "id", "uuid" => "id-col"},
@@ -165,7 +165,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
           ]
 
       selecto =
-        Selecto.configure(domain, nil)
+        Selecto.configure!(domain, nil)
         |> Map.put(:set, Map.put(base.set, :row_action_query_columns, query_columns))
 
       html =
@@ -239,6 +239,45 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
     refute html =~ ~s(id="row-checkbox-1541")
     assert html =~ ~s(id="row-checkbox-1544")
     assert html =~ ~s(id="row-checkbox-1545")
+  end
+
+  test "rows without the primary key cannot be selected by position" do
+    selecto =
+      Map.put(selecto_with_bulk_action(), :set, %{
+        columns: [%{"field" => "title", "alias" => "title", "uuid" => "title-col"}]
+      })
+
+    html =
+      render_component(
+        Component,
+        base_assigns(%{
+          selecto: selecto,
+          query_results: {[["First"], ["Second"]], ["title"], ["title"]},
+          view_meta: %{page: 0, per_page: 10, total_rows: 2, subselect_configs: []}
+        })
+      )
+
+    assert html =~ "First"
+    refute html =~ ~s(id="row-checkbox-)
+  end
+
+  test "a column aliased as the primary key does not identify a row" do
+    selecto =
+      Map.put(selecto_with_bulk_action(), :set, %{
+        columns: [%{"field" => "title", "alias" => "id", "uuid" => "title-col"}]
+      })
+
+    html =
+      render_component(
+        Component,
+        base_assigns(%{
+          selecto: selecto,
+          query_results: {[["777"]], ["title"], ["id"]},
+          view_meta: %{page: 0, per_page: 10, total_rows: 1, subselect_configs: []}
+        })
+      )
+
+    refute html =~ ~s(id="row-checkbox-777")
   end
 
   test "disables forward pagination buttons on the last page" do
@@ -352,7 +391,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
 
   test "renders presentation-formatted detail values" do
     detail_selecto =
-      Selecto.configure(
+      Selecto.configure!(
         %{
           name: "DetailPresentationTest",
           source: %{
@@ -414,7 +453,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
 
   test "renders naive instant detail values in the viewer timezone" do
     detail_selecto =
-      Selecto.configure(
+      Selecto.configure!(
         %{
           name: "DetailNaiveInstantTest",
           source: %{
@@ -501,7 +540,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
     }
 
     collision_selecto =
-      Selecto.configure(domain, nil)
+      Selecto.configure!(domain, nil)
       |> Map.put(:set, %{
         columns: [
           %{"field" => "supplier.co_name", "alias" => "supplier_name", "uuid" => "c1"},
@@ -580,7 +619,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
     socket = %Phoenix.LiveView.Socket{
       assigns: %{
         selecto:
-          Selecto.configure(domain, nil)
+          Selecto.configure!(domain, nil)
           |> Map.put(:set, %{
             columns: [
               %{"field" => "id", "alias" => "id", "uuid" => "id-col"},
@@ -632,7 +671,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
     socket = %Phoenix.LiveView.Socket{
       assigns: %{
         selecto:
-          Selecto.configure(domain, nil)
+          Selecto.configure!(domain, nil)
           |> Map.put(:set, %{
             columns: [
               %{"field" => "id", "alias" => "id", "uuid" => "id-col"},
@@ -689,7 +728,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
     socket = %Phoenix.LiveView.Socket{
       assigns: %{
         selecto:
-          Selecto.configure(domain, nil)
+          Selecto.configure!(domain, nil)
           |> Map.put(:set, %{
             columns: [
               %{"field" => "id", "alias" => "id", "uuid" => "id-col"},
@@ -763,7 +802,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
     socket = %Phoenix.LiveView.Socket{
       assigns: %{
         selecto:
-          Selecto.configure(domain, nil)
+          Selecto.configure!(domain, nil)
           |> Map.put(:set, %{
             columns: [
               %{"field" => "id", "alias" => "id", "uuid" => "id-col"},
@@ -821,7 +860,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
     socket = %Phoenix.LiveView.Socket{
       assigns: %{
         selecto:
-          Selecto.configure(domain, nil)
+          Selecto.configure!(domain, nil)
           |> Map.put(:set, %{
             columns: [
               %{"field" => "id", "alias" => "id", "uuid" => "id-col"},
@@ -875,7 +914,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
     }
 
     external_link_selecto =
-      Selecto.configure(domain, nil)
+      Selecto.configure!(domain, nil)
       |> Map.put(:set, %{
         columns: [
           %{"field" => "customer_id", "alias" => "customer_id", "uuid" => "customer-id-col"}
@@ -930,7 +969,7 @@ defmodule SelectoComponents.Views.Detail.ComponentTest do
     }
 
     selecto_with_hidden_field =
-      Selecto.configure(domain, nil)
+      Selecto.configure!(domain, nil)
       |> Map.put(:set, %{
         columns: [
           %{"field" => "id", "alias" => "id", "uuid" => "id-col"},

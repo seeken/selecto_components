@@ -85,6 +85,6 @@ defmodule SelectoComponents.Execution.ExecutorTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 end

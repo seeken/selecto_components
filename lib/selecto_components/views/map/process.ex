@@ -5,6 +5,7 @@ defmodule SelectoComponents.Views.Map.Process do
   @default_attribution "&copy; OpenStreetMap contributors"
   @default_zoom 3
   @default_max_points 2000
+  @max_points_limit 10_000
   @default_center {0.0, 0.0}
   @default_fit_bounds true
   @default_cluster false
@@ -59,6 +60,9 @@ defmodule SelectoComponents.Views.Map.Process do
   }
 
   def config_keys, do: @config_keys
+
+  @doc "The most rows a map query reads, whatever a request or domain asks for."
+  def max_points_limit, do: @max_points_limit
 
   def normalize_config(config) when is_map(config) do
     coordinate_mode =
@@ -172,8 +176,10 @@ defmodule SelectoComponents.Views.Map.Process do
 
   def normalize_config(_), do: %{}
 
+  # Leaflet renders the attribution as HTML, so only the host's domain or view
+  # options set it. A request's value is ignored.
   def param_to_state(params, _view) do
-    normalize_config(params)
+    params |> normalize_config() |> Map.delete(:attribution)
   end
 
   def initial_state(selecto, view_options) do
@@ -602,8 +608,7 @@ defmodule SelectoComponents.Views.Map.Process do
 
   defp normalize_max_points(nil), do: nil
 
-  defp normalize_max_points(value) when is_integer(value) and value > 0, do: value
-  defp normalize_max_points(value) when is_integer(value), do: 1
+  defp normalize_max_points(value) when is_integer(value), do: clamp(value, 1, @max_points_limit)
   defp normalize_max_points(_), do: nil
 
   defp normalize_lat(value) when is_number(value) do

@@ -56,7 +56,7 @@ defmodule SelectoComponents.Form.FilterPanelTest do
       joins: %{}
     }
 
-    selecto = Selecto.configure(domain, nil)
+    selecto = Selecto.configure!(domain, nil)
     filters = [{"f1", "filters", %{"filter" => "status", "comp" => "=", "value" => "open"}}]
 
     %{

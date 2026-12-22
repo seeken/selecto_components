@@ -624,7 +624,7 @@ defmodule SelectoComponents.Views.Graph.ProcessTest do
   end
 
   defp analytical_selecto do
-    Selecto.configure(
+    Selecto.configure!(
       %{
         name: "AnalyticalGraph",
         source: %{

@@ -7,22 +7,40 @@ defmodule SelectoComponents.ExportSnapshots do
   reconstruction contract stays consistent across features.
   """
 
+  alias SelectoComponents.Execution.CTEs
+  alias SelectoComponents.Execution.Plan
   alias SelectoComponents.Form.ParamsState
+  alias SelectoComponents.HostScope
 
-  @snapshot_version 2
+  @snapshot_version 3
 
   @doc """
   Build a persisted snapshot payload from current SelectoComponents assigns.
+
+  The snapshot carries the host's row scope (`:host_scope`): its filters,
+  required filters, tenant and policy. Rendering restores it, so an export reads
+  no more rows than the page it was made from. Scope that cannot be restored
+  raises `SelectoComponents.HostScope.Error`.
   """
   @spec build_snapshot(map()) :: map()
   def build_snapshot(assigns) when is_map(assigns) do
     selecto = Map.fetch!(assigns, :selecto)
 
     adapter = Map.get(selecto, :adapter)
+    params = ParamsState.view_config_to_params(Map.fetch!(assigns, :view_config))
+    tenant_context = Map.get(assigns, :tenant_context)
+
+    host_scope =
+      assigns
+      |> Plan.host_selecto()
+      |> HostScope.persist!(tenant_context,
+        allowed_ctes: CTEs.names_for_params(selecto, params)
+      )
 
     %{
       version: @snapshot_version,
-      params: ParamsState.view_config_to_params(Map.fetch!(assigns, :view_config)),
+      params: params,
+      host_scope: host_scope,
       views: Map.fetch!(assigns, :views),
       domain: Map.fetch!(selecto, :domain),
       adapter: adapter,
@@ -35,7 +53,7 @@ defmodule SelectoComponents.ExportSnapshots do
           Map.get(assigns, :saved_view_context) || Map.get(assigns, :domain) ||
           Map.get(assigns, :path),
       current_user_id: Map.get(assigns, :current_user_id),
-      tenant_context: Map.get(assigns, :tenant_context)
+      tenant_context: tenant_context
     }
   end
 

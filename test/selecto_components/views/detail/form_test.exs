@@ -38,7 +38,7 @@ defmodule SelectoComponents.Views.Detail.FormTest do
         id: "detail-form-test",
         columns: [{:id, "ID", :integer}, {:title, "Title", :string}],
         view: {:detail, SelectoComponents.Views.Detail, "Detail", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         view_config: %{
           views: %{
             detail: %{
@@ -98,7 +98,7 @@ defmodule SelectoComponents.Views.Detail.FormTest do
         id: "detail-form-generated-actions-test",
         columns: [{:id, "ID", :integer}, {:title, "Title", :string}],
         view: {:detail, SelectoComponents.Views.Detail, "Detail", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         view_config: %{
           views: %{
             detail: %{
@@ -159,7 +159,7 @@ defmodule SelectoComponents.Views.Detail.FormTest do
         id: "detail-form-policy-actions-test",
         columns: [{:id, "ID", :integer}, {:title, "Title", :string}],
         view: {:detail, SelectoComponents.Views.Detail, "Detail", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         row_action_availability_opts: [
           capability_resolver: fn
             %{capability: "work_items.archive"} ->
@@ -216,7 +216,7 @@ defmodule SelectoComponents.Views.Detail.FormTest do
         id: "detail-form-params-test",
         columns: [{:id, "ID", :integer}, {:title, "Title", :string}],
         view: {:detail, SelectoComponents.Views.Detail, "Detail", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         view_config: %{
           views: %{
             detail: %{
@@ -255,7 +255,7 @@ defmodule SelectoComponents.Views.Detail.FormTest do
         id: "detail-form-checkbox-test",
         columns: [{:id, "ID", :integer}, {:title, "Title", :string}],
         view: {:detail, SelectoComponents.Views.Detail, "Detail", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         view_config: %{
           views: %{
             detail: %{

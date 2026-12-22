@@ -35,7 +35,7 @@ defmodule SelectoComponents.Views.Detail.Process do
   end
 
   ### Process incoming params to build Selecto.set for view
-  def view(_opt, params, columns, filtered, selecto) do
+  def view(opt, params, columns, filtered, selecto) do
     per_page =
       params |> Map.get("per_page") |> parse_positive_integer(30) |> Options.cap_per_page()
 
@@ -58,7 +58,10 @@ defmodule SelectoComponents.Views.Detail.Process do
         RowActions.additional_required_fields(row_action, detail_columns)
       )
       |> append_required_row_action_fields(
-        SelectoComponents.Actions.selection_fields(Selecto.domain(selecto))
+        selecto
+        |> Selecto.domain()
+        |> SelectoComponents.Actions.required_selection_fields(action_contract(opt))
+        |> Enum.filter(&Map.has_key?(columns, &1))
       )
 
     # Check if denormalization prevention is enabled (checkbox sends "on" when checked)
@@ -133,6 +136,13 @@ defmodule SelectoComponents.Views.Detail.Process do
        subselect_configs: subselect_configs
      }}
   end
+
+  # A host can give the results component an action contract of its own; the
+  # view options name it here so the query selects what its actions need.
+  defp action_contract(opt) when is_map(opt),
+    do: Map.get(opt, :action_contract) || Map.get(opt, :write_contract)
+
+  defp action_contract(_opt), do: nil
 
   defp normalize_per_page_param(value) do
     value

@@ -75,6 +75,6 @@ defmodule SelectoComponents.Execution.CTEsTest do
       }
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 end

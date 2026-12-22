@@ -71,6 +71,37 @@ defmodule SelectoComponents.Actions do
     |> Enum.uniq()
   end
 
+  @doc """
+  The primary key column that identifies a selected row, or `nil`.
+
+  A composite key has no single id to select by, so its rows are not
+  selectable.
+  """
+  @spec selection_id_field(term()) :: String.t() | nil
+  def selection_id_field(domain) do
+    case domain |> map_value(:source, %{}) |> map_value(:primary_key) do
+      [primary_key] -> normalize_optional_id(primary_key)
+      primary_keys when is_list(primary_keys) -> nil
+      primary_key -> normalize_optional_id(primary_key)
+    end
+  end
+
+  @doc """
+  Hidden columns a detail query needs for its bulk actions.
+
+  These are the governed eligibility fields and, when any bulk action is
+  defined, the primary key that selected rows are identified by.
+  """
+  @spec required_selection_fields(term(), term()) :: [String.t()]
+  def required_selection_fields(domain, contract \\ nil) do
+    contract = contract || domain
+
+    primary_key =
+      if map_size(bulk_actions(contract)) > 0, do: selection_id_field(domain)
+
+    Enum.uniq(List.wrap(primary_key) ++ selection_fields(contract))
+  end
+
   @doc "Presentation eligibility from SQL-backed row data; mutation authorization remains host-owned."
   def row_eligible?(action, row) when is_map(row) do
     case eligibility_field(action) do

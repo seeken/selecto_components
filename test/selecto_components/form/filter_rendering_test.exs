@@ -713,7 +713,7 @@ defmodule SelectoComponents.Form.FilterRenderingTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp choice_source_selecto do
@@ -748,7 +748,7 @@ defmodule SelectoComponents.Form.FilterRenderingTest do
       }
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp choice_source_links do
@@ -805,6 +805,6 @@ defmodule SelectoComponents.Form.FilterRenderingTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 end

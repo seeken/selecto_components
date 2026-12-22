@@ -642,7 +642,9 @@ defmodule SelectoComponents.Views.Detail.QueryPagination do
       }
     )
 
-    Selecto.Telemetry.emit_for(
+    # Selecto.Telemetry.emit_for/3 keeps only names in Selecto's own vocabulary
+    # and would drop all of these.
+    :telemetry.execute(
       [:selecto_components, :telemetry, :action],
       %{
         count_time_ms: extract_execution_time(count_metadata),
@@ -650,7 +652,7 @@ defmodule SelectoComponents.Views.Detail.QueryPagination do
         cache_hit: bool_to_int(overall_cache_hit?),
         cache_miss: bool_to_int(not overall_cache_hit?)
       },
-      %{operation_kind: :detail_query, outcome: :ok}
+      %{schema_version: 1, operation_kind: :detail_query, outcome: :ok}
     )
   end
 

@@ -208,7 +208,7 @@ defmodule SelectoComponents.TemplateRootPageLiveTest do
 
       authorized =
         domain
-        |> Selecto.configure(:compile_only,
+        |> Selecto.configure!(:compile_only,
           adapter: SelectoComponents.TestAdapter,
           validate: false
         )

@@ -61,7 +61,7 @@ defmodule SelectoComponents.Views.Aggregate.ProcessTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp studio_runtime_selecto do
@@ -90,7 +90,7 @@ defmodule SelectoComponents.Views.Aggregate.ProcessTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   test "param_to_state reads aggregate grid toggle" do

@@ -625,7 +625,7 @@ defmodule SelectoComponents.ScheduledExports.ManagerTest do
       ],
       current_user_id: "42",
       capability_resolver: fn _request -> Selecto.Capabilities.allow() end,
-      selecto: Selecto.configure(domain(), nil),
+      selecto: Selecto.configure!(domain(), nil),
       views: [{:detail, SelectoComponents.Views.Detail, "Detail", %{}}],
       view_config: %{view_mode: "detail", views: %{detail: %{selected: []}}, filters: []},
       path: "/orders",
@@ -676,8 +676,11 @@ defmodule SelectoComponents.ScheduledExports.ManagerTest do
   end
 
   defp snapshot_blob do
+    {:ok, host_scope} = SelectoComponents.HostScope.capture(%{set: %{}})
+
     :erlang.term_to_binary(%{
       params: %{"view_mode" => "detail"},
+      host_scope: host_scope,
       path: "/orders"
     })
   end

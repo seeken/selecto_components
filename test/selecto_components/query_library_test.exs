@@ -216,6 +216,6 @@ defmodule SelectoComponents.QueryLibraryTest do
       }
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 end

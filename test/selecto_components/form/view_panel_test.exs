@@ -104,7 +104,7 @@ defmodule SelectoComponents.Form.ViewPanelTest do
           {:status, "Status", %{type: :string, format: nil, icon: nil, icon_family: nil}},
           {:title, "Title", %{type: :string, format: nil, icon: nil, icon_family: nil}}
         ],
-        selecto: Selecto.configure(domain, nil)
+        selecto: Selecto.configure!(domain, nil)
       },
       overrides
     )

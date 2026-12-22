@@ -40,7 +40,7 @@ defmodule SelectoComponents.Form.ListOperationsTest do
       }
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp base_socket do

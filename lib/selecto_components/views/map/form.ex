@@ -599,16 +599,6 @@ defmodule SelectoComponents.Views.Map.Form do
             class={field_input_class(@theme)}
           />
         </div>
-
-        <div>
-          <label class={panel_label_class()} style={field_label_style()}>Attribution</label>
-          <input
-            name="attribution"
-            type="text"
-            value={map_value(@map_config, :attribution, "&copy; OpenStreetMap contributors")}
-            class={field_input_class(@theme)}
-          />
-        </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-6">

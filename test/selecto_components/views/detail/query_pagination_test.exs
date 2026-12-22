@@ -74,7 +74,7 @@ defmodule SelectoComponents.Views.Detail.QueryPaginationTest do
     }
 
     domain
-    |> Selecto.configure(self(), adapter: CaptureAdapter, validate: false)
+    |> Selecto.configure!(self(), adapter: CaptureAdapter, validate: false)
     |> Selecto.select(selected)
   end
 

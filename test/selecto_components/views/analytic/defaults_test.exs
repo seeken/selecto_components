@@ -5,7 +5,7 @@ defmodule SelectoComponents.Views.Analytic.DefaultsTest do
 
   test "column hints provide defaults without domain registries" do
     selecto =
-      Selecto.configure(
+      Selecto.configure!(
         %{
           name: "Bookings",
           source: %{
@@ -32,7 +32,7 @@ defmodule SelectoComponents.Views.Analytic.DefaultsTest do
 
   test "explicit domain defaults remain authoritative" do
     selecto =
-      Selecto.configure(
+      Selecto.configure!(
         %{
           name: "Bookings",
           source: %{

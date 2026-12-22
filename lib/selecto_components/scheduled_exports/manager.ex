@@ -7,6 +7,7 @@ defmodule SelectoComponents.ScheduledExports.Manager do
 
   alias SelectoComponents.CapabilityGate
   alias SelectoComponents.ErrorHandling.ErrorBuilder
+  alias SelectoComponents.HostScope
   alias SelectoComponents.ScheduledExports
   alias SelectoComponents.ScheduledExports.Service
   alias SelectoComponents.Theme
@@ -770,6 +771,7 @@ defmodule SelectoComponents.ScheduledExports.Manager do
   end
 
   defp scheduled_export_error_text({:capability_denied, message, _details}), do: message
+  defp scheduled_export_error_text(%HostScope.Error{message: message}), do: message
   defp scheduled_export_error_text(reason), do: inspect(reason)
 
   defp scheduled_export_error_category({:capability_denied, _message, _details}),

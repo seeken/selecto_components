@@ -14,13 +14,11 @@ defmodule SelectoComponents.Form.FilterRendering do
   """
 
   use Phoenix.Component
-  require Logger
-
+  alias SelectoComponents.Filter.LookupOptions
   alias SelectoComponents.Form.ColumnCatalog
   alias SelectoComponents.Presentation
   alias SelectoComponents.SchemaUtils
 
-  @identifier_regex ~r/^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$/
   @choice_source_metadata_atom_keys %{
     "control" => :control,
     "field" => :field,
@@ -2733,31 +2731,9 @@ defmodule SelectoComponents.Form.FilterRendering do
     # Get the configuration
     join_mode_config = assigns.join_mode_config
 
-    # Get table from join_mode_config (added by find_join_mode_config)
-    # This is more reliable than parsing the filter_id
-    table = Map.get(join_mode_config, :source_table)
-    id_field = Map.get(join_mode_config, :id_field, :id)
     display_field = Map.get(join_mode_config, :display_field, :name)
     join_mode = Map.get(join_mode_config, :join_mode, :lookup)
-
-    # Query options from database using selecto's connection pool
-    query_where = Map.get(join_mode_config, :query_where)
-    query_params = Map.get(join_mode_config, :query_params, [])
-
-    options =
-      if table do
-        query_table_options(
-          assigns.selecto,
-          table,
-          id_field,
-          display_field,
-          100,
-          query_where,
-          query_params
-        )
-      else
-        []
-      end
+    options = join_mode_options(assigns.selecto, join_mode_config)
 
     # Parse selected IDs from filter value
     current_value = assigns.filter_value["value"] || ""
@@ -2881,90 +2857,10 @@ defmodule SelectoComponents.Form.FilterRendering do
 
   def join_mode_options(selecto, join_mode_config, limit \\ 100)
 
-  def join_mode_options(selecto, %{} = join_mode_config, limit) do
-    table = Map.get(join_mode_config, :source_table)
-    id_field = Map.get(join_mode_config, :id_field, :id)
-    display_field = Map.get(join_mode_config, :display_field, :name)
-    query_where = Map.get(join_mode_config, :query_where)
-    query_params = Map.get(join_mode_config, :query_params, [])
-
-    if table do
-      query_table_options(
-        selecto,
-        table,
-        id_field,
-        display_field,
-        limit,
-        query_where,
-        query_params
-      )
-    else
-      []
-    end
-  end
+  def join_mode_options(selecto, %{} = join_mode_config, limit),
+    do: LookupOptions.list(selecto, join_mode_config, limit)
 
   def join_mode_options(_selecto, _join_mode_config, _limit), do: []
-
-  # Query database for ID+name pairs using Selecto's connection (Repo)
-  defp query_table_options(
-         selecto,
-         table,
-         id_field,
-         display_field,
-         limit,
-         query_where,
-         query_params
-       ) do
-    with {:ok, safe_table} <- safe_sql_identifier(selecto, table),
-         {:ok, safe_id_field} <- safe_sql_identifier(selecto, id_field),
-         {:ok, safe_display_field} <- safe_sql_identifier(selecto, display_field),
-         {:ok, placeholder} <- options_placeholder(selecto, 1) do
-      where_clause =
-        if is_binary(query_where) and query_where != "", do: "AND #{query_where}", else: ""
-
-      query = """
-      SELECT #{safe_id_field} as id, #{safe_display_field} as name
-      FROM #{safe_table}
-      WHERE #{safe_display_field} IS NOT NULL
-      #{where_clause}
-      ORDER BY #{safe_display_field}
-      LIMIT #{placeholder}
-      """
-
-      case SelectoComponents.DBSupport.execute_raw_query(
-             selecto,
-             query,
-             [limit | query_params],
-             ["id", "name"]
-           ) do
-        {:ok, {rows, _columns, _aliases}} ->
-          Enum.map(rows, fn [id, name] ->
-            %{id: normalize_option_id(id), name: to_string(name)}
-          end)
-
-        {:error, error} ->
-          Logger.warning("Failed to query options for multi-select filter: #{inspect(error)}")
-          []
-      end
-    else
-      {:error, :invalid_identifier} ->
-        Logger.warning("Skipped multi-select options query due to invalid SQL identifier")
-        []
-    end
-  rescue
-    e ->
-      Logger.warning("Exception querying options for multi-select filter: #{inspect(e)}")
-      []
-  end
-
-  defp normalize_option_id(id) when is_binary(id) do
-    case Ecto.UUID.load(id) do
-      {:ok, uuid} -> uuid
-      :error -> id
-    end
-  end
-
-  defp normalize_option_id(id), do: to_string(id)
 
   defp humanize_field(field) when is_atom(field),
     do: field |> Atom.to_string() |> humanize_field()
@@ -2976,42 +2872,6 @@ defmodule SelectoComponents.Form.FilterRendering do
   end
 
   defp humanize_field(field), do: to_string(field)
-
-  defp safe_sql_identifier(selecto, value) when is_atom(value),
-    do: safe_sql_identifier(selecto, Atom.to_string(value))
-
-  defp safe_sql_identifier(selecto, value) when is_binary(value) do
-    trimmed = String.trim(value)
-
-    if Regex.match?(@identifier_regex, trimmed) do
-      adapter = SelectoComponents.DBSupport.adapter(selecto)
-
-      if Selecto.AdapterSupport.callback_available?(adapter, :quote_identifier, 1) do
-        quoted =
-          trimmed
-          |> String.split(".")
-          |> Enum.map_join(".", &adapter.quote_identifier/1)
-
-        {:ok, quoted}
-      else
-        {:error, :identifier_quoting_unavailable}
-      end
-    else
-      {:error, :invalid_identifier}
-    end
-  end
-
-  defp safe_sql_identifier(_selecto, _value), do: {:error, :invalid_identifier}
-
-  defp options_placeholder(selecto, index) do
-    adapter = SelectoComponents.DBSupport.adapter(selecto)
-
-    if Selecto.AdapterSupport.callback_available?(adapter, :placeholder, 1) do
-      {:ok, adapter.placeholder(index) |> IO.iodata_to_binary()}
-    else
-      {:error, :placeholder_unavailable}
-    end
-  end
 
   # Parse comma-separated IDs from value string
   defp parse_filter_ids(value) when is_binary(value) do

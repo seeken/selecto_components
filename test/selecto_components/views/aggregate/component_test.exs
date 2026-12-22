@@ -60,7 +60,7 @@ defmodule SelectoComponents.Views.Aggregate.ComponentTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   test "bucketed group-by drill-down uses the configured group field" do
@@ -233,7 +233,7 @@ defmodule SelectoComponents.Views.Aggregate.ComponentTest do
       joins: %{}
     }
 
-    tag_selecto = Selecto.configure(domain, nil)
+    tag_selecto = Selecto.configure!(domain, nil)
 
     assigns = %{
       id: "aggregate-tag-group-render-test",
@@ -292,7 +292,7 @@ defmodule SelectoComponents.Views.Aggregate.ComponentTest do
       joins: %{}
     }
 
-    linked_selecto = Selecto.configure(domain, nil)
+    linked_selecto = Selecto.configure!(domain, nil)
 
     assigns = %{
       id: "aggregate-linked-group-render-test",
@@ -521,7 +521,7 @@ defmodule SelectoComponents.Views.Aggregate.ComponentTest do
       joins: %{}
     }
 
-    linked_selecto = Selecto.configure(domain, nil)
+    linked_selecto = Selecto.configure!(domain, nil)
 
     assigns = %{
       id: "aggregate-grid-linked-axis-test",
@@ -907,7 +907,7 @@ defmodule SelectoComponents.Views.Aggregate.ComponentTest do
 
   test "renders presentation-formatted aggregate values and group labels" do
     selecto =
-      Selecto.configure(
+      Selecto.configure!(
         %{
           name: "AggregatePresentationTest",
           source: %{

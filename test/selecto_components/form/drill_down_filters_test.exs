@@ -25,7 +25,7 @@ defmodule SelectoComponents.Form.DrillDownFiltersTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   describe "build_filter_map/2 indexed params" do

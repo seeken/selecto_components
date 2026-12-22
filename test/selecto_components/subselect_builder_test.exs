@@ -43,7 +43,7 @@ defmodule SelectoComponents.SubselectBuilderTest do
       }
     }
 
-    Selecto.configure(domain, [hostname: "localhost"], validate: false)
+    Selecto.configure!(domain, [hostname: "localhost"], validate: false)
   end
 
   test "parses dotted fields for subselect configuration" do
@@ -119,7 +119,7 @@ defmodule SelectoComponents.SubselectBuilderTest do
     }
 
     selecto =
-      Selecto.configure(domain, [hostname: "localhost"], validate: false)
+      Selecto.configure!(domain, [hostname: "localhost"], validate: false)
       |> then(fn base ->
         joins = %{
           members: %{
@@ -202,7 +202,7 @@ defmodule SelectoComponents.SubselectBuilderTest do
     }
 
     selecto =
-      Selecto.configure(domain, [hostname: "localhost"], validate: false)
+      Selecto.configure!(domain, [hostname: "localhost"], validate: false)
       |> then(fn base ->
         joins = %{
           members: %{

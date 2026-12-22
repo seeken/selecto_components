@@ -57,7 +57,7 @@ defmodule SelectoComponents.QueryContractTest do
     end
 
     test "builds a query contract from a configured Selecto struct" do
-      selecto = Selecto.configure(domain(), nil, validate: false)
+      selecto = Selecto.configure!(domain(), nil, validate: false)
 
       assert {:ok, contract, diagnostics} = QueryContract.build(selecto)
 

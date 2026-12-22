@@ -333,7 +333,7 @@ defmodule SelectoComponents.ExporterTest do
       }
 
     selecto =
-      Selecto.configure(
+      Selecto.configure!(
         %{
           name: "ExporterPresentationTest",
           source: %{

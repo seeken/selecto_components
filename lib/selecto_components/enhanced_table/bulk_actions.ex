@@ -295,11 +295,11 @@ defmodule SelectoComponents.EnhancedTable.BulkActions do
 
       # Extract from rows data (list of maps with id field)
       is_list(socket.assigns[:rows]) ->
-        extract_ids_from_rows(socket.assigns[:rows])
+        extract_ids_from_rows(socket.assigns[:rows], id_columns(socket.assigns))
 
       # Extract from query results (Selecto format)
       is_map(socket.assigns[:query_results]) ->
-        extract_ids_from_query_results(socket.assigns[:query_results])
+        extract_ids_from_query_results(socket.assigns[:query_results], id_columns(socket.assigns))
 
       # Extract from stream data
       is_map(socket.assigns[:streams]) and is_map(socket.assigns[:streams][:rows]) ->
@@ -314,46 +314,46 @@ defmodule SelectoComponents.EnhancedTable.BulkActions do
     end
   end
 
-  defp extract_ids_from_rows(rows) when is_list(rows) do
-    rows
-    |> Enum.map(fn
-      %{id: id} ->
-        id
+  # The domain's primary key when it is known, else the usual names for one.
+  defp id_columns(assigns) do
+    domain = assigns[:domain] || (assigns[:selecto] && Selecto.domain(assigns[:selecto]))
 
-      %{"id" => id} ->
-        id
-
-      row when is_map(row) ->
-        Map.get(row, "id") || Map.get(row, :_id) || Map.get(row, "_id")
-
-      _ ->
-        nil
-    end)
-    |> Enum.reject(&is_nil/1)
+    case Actions.selection_id_field(domain) do
+      nil -> ["id", "_id", "pk", "primary_key"]
+      primary_key -> [primary_key]
+    end
   end
 
-  defp extract_ids_from_rows(_), do: []
-
-  defp extract_ids_from_query_results(%{rows: rows, columns: columns}) do
-    # Find id column index
-    id_index =
-      Enum.find_index(columns, fn col ->
-        col_str = to_string(col)
-        col_str in ["id", "_id", "pk", "primary_key"]
-      end) || 0
-
+  defp extract_ids_from_rows(rows, id_columns) when is_list(rows) do
     rows
+    |> Enum.filter(&is_map/1)
     |> Enum.map(fn row ->
-      case row do
-        row when is_list(row) -> Enum.at(row, id_index)
-        row when is_tuple(row) -> elem(row, id_index)
-        _ -> nil
-      end
+      Enum.find_value(id_columns, fn column ->
+        Enum.find_value(row, fn {key, value} -> if to_string(key) == column, do: value end)
+      end)
     end)
     |> Enum.reject(&is_nil/1)
   end
 
-  defp extract_ids_from_query_results(_), do: []
+  # Without an id column nothing is selectable. Another column's values would
+  # name the wrong records.
+  defp extract_ids_from_query_results(%{rows: rows, columns: columns}, id_columns) do
+    case Enum.find_index(columns, &(to_string(&1) in id_columns)) do
+      nil ->
+        []
+
+      id_index ->
+        rows
+        |> Enum.map(fn
+          row when is_list(row) -> Enum.at(row, id_index)
+          row when is_tuple(row) -> elem(row, id_index)
+          _row -> nil
+        end)
+        |> Enum.reject(&is_nil/1)
+    end
+  end
+
+  defp extract_ids_from_query_results(_query_results, _id_columns), do: []
 
   defp extract_ids_from_stream(stream_data) when is_map(stream_data) do
     # Phoenix streams store items with DOM IDs as keys

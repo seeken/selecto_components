@@ -55,7 +55,7 @@ defmodule SelectoComponents.Form.ColumnCatalogTest do
       }
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   test "picker_columns exposes cte-backed fields with a cte icon" do

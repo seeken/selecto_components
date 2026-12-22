@@ -30,7 +30,7 @@ defmodule SelectoComponents.Views.Detail.ProcessTest do
       }
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   test "appends hidden required row action fields to the query selection" do
@@ -83,7 +83,7 @@ defmodule SelectoComponents.Views.Detail.ProcessTest do
       |> put_in([:source, :columns, :eligible], %{type: :boolean, internal: true})
       |> Map.put(:actions, %{archive: %{scope: :bulk, selection: %{eligibility_field: :eligible}}})
 
-    query = Selecto.configure(domain, nil)
+    query = Selecto.configure!(domain, nil)
 
     params = %{
       "selected" => %{

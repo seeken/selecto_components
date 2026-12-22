@@ -4,6 +4,7 @@ defmodule SelectoComponents.ScheduledExports.Service do
   alias SelectoComponents.ExportSnapshots
   alias SelectoComponents.Exporter
   alias SelectoComponents.ExportedViews.Renderer
+  alias SelectoComponents.HostScope
   alias SelectoComponents.QueryContract
   alias SelectoComponents.ScheduledExports
 
@@ -15,6 +16,8 @@ defmodule SelectoComponents.ScheduledExports.Service do
       ScheduledExports.build_create_attrs(assigns, attrs),
       Keyword.get(opts, :adapter_opts, [])
     )
+  rescue
+    error in HostScope.Error -> {:error, error}
   end
 
   @spec update(module(), map(), map(), keyword()) :: {:ok, map()} | {:error, term()}
@@ -166,6 +169,7 @@ defmodule SelectoComponents.ScheduledExports.Service do
          {:ok, delivery_adapter} <- fetch_delivery_adapter(opts),
          {:ok, snapshot} <-
            ExportSnapshots.decode_term(ScheduledExports.field(scheduled_export, :snapshot_blob)),
+         {:ok, _scope} <- HostScope.fetch(snapshot),
          {:ok, render_payload, stats} <-
            snapshot_runner(opts).render_snapshot(
              snapshot,

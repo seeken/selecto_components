@@ -113,7 +113,7 @@ defmodule SelectoComponents.FormTest do
       }
     }
 
-    selecto = Selecto.configure(Map.put(base.selecto.domain, :query_library, query_library), nil)
+    selecto = Selecto.configure!(Map.put(base.selecto.domain, :query_library, query_library), nil)
 
     html =
       render_component(
@@ -747,7 +747,7 @@ defmodule SelectoComponents.FormTest do
     Map.merge(
       %{
         id: "form-summary-test",
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         active_tab: "view",
         views: [
           {:detail, SelectoComponents.Views.Detail, "Detail View", %{}},
@@ -802,7 +802,7 @@ defmodule SelectoComponents.FormTest do
       }
     }
 
-    Selecto.configure(domain, nil)
+    Selecto.configure!(domain, nil)
   end
 
   defp choice_source_links do
@@ -850,6 +850,6 @@ defmodule SelectoComponents.FormTest do
       joins: %{}
     }
 
-    Selecto.configure(domain, OptionRepo, adapter: OptionAdapter)
+    Selecto.configure!(domain, OptionRepo, adapter: OptionAdapter)
   end
 end

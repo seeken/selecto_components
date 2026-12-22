@@ -72,7 +72,7 @@ defmodule SelectoComponents.Views.Aggregate.FormTest do
           columns: [{:id, "ID", :integer}, {:status, "Status", :string}],
           aggregate_view: {:aggregate, SelectoComponents.Views.Aggregate, "Aggregate", %{}},
           graph_view: {:graph, SelectoComponents.Views.Graph, "Graph", %{}},
-          selecto: Selecto.configure(domain, nil),
+          selecto: Selecto.configure!(domain, nil),
           view_config: view_config
         }
       )
@@ -106,7 +106,7 @@ defmodule SelectoComponents.Views.Aggregate.FormTest do
         id: "aggregate-form-group-summary-test",
         columns: [{:id, "ID", :integer}, {:category, "Category", :string}],
         view: {:aggregate, SelectoComponents.Views.Aggregate, "Aggregate", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         view_config: %{
           views: %{
             aggregate: %{
@@ -147,7 +147,7 @@ defmodule SelectoComponents.Views.Aggregate.FormTest do
         id: "aggregate-form-graph-copy-test",
         columns: [{:id, "ID", :integer}],
         view: {:aggregate, SelectoComponents.Views.Aggregate, "Aggregate", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         graph_view_available?: true,
         view_config: %{
           views: %{
@@ -188,7 +188,7 @@ defmodule SelectoComponents.Views.Aggregate.FormTest do
         id: "aggregate-form-test",
         columns: [{:id, "ID", :integer}],
         view: {:aggregate, SelectoComponents.Views.Aggregate, "Aggregate", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         view_config: %{
           views: %{
             aggregate: %{
@@ -226,7 +226,7 @@ defmodule SelectoComponents.Views.Aggregate.FormTest do
         id: "aggregate-form-distinct-test",
         columns: [{:id, "ID", :integer}],
         view: {:aggregate, SelectoComponents.Views.Aggregate, "Aggregate", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         view_config: %{
           views: %{
             aggregate: %{
@@ -263,7 +263,7 @@ defmodule SelectoComponents.Views.Aggregate.FormTest do
         id: "aggregate-form-option-test",
         columns: [{:id, "ID", :integer}],
         view: {:aggregate, SelectoComponents.Views.Aggregate, "Aggregate", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         view_config: %{
           views: %{
             aggregate: %{
@@ -304,7 +304,7 @@ defmodule SelectoComponents.Views.Aggregate.FormTest do
           {:film_link, "Film Link", %{type: :link, format: :link}}
         ],
         view: {:aggregate, SelectoComponents.Views.Aggregate, "Aggregate", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         view_config: %{
           views: %{
             aggregate: %{
@@ -345,7 +345,7 @@ defmodule SelectoComponents.Views.Aggregate.FormTest do
         id: "aggregate-form-group-default-test",
         columns: [{:status, "Status", :string}],
         view: {:aggregate, SelectoComponents.Views.Aggregate, "Aggregate", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         view_config: %{
           views: %{
             aggregate: %{
@@ -426,7 +426,7 @@ defmodule SelectoComponents.Views.Aggregate.FormTest do
         id: "aggregate-form-group-link-test",
         columns: [{:city, "City", :string}, {:state, "State", :string}],
         view: {:aggregate, SelectoComponents.Views.Aggregate, "Aggregate", %{}},
-        selecto: Selecto.configure(domain, nil),
+        selecto: Selecto.configure!(domain, nil),
         view_config: %{
           views: %{
             aggregate: %{

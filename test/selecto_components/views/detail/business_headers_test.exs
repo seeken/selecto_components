@@ -48,7 +48,7 @@ defmodule SelectoComponents.Views.Detail.BusinessHeadersTest do
       joins: %{}
     }
 
-    selecto = Selecto.configure(domain, nil) |> Map.put(:set, %{columns: columns})
+    selecto = Selecto.configure!(domain, nil) |> Map.put(:set, %{columns: columns})
     fields = Enum.map(columns, & &1["field"])
 
     render_component(Component, %{

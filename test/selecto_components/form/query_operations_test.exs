@@ -165,13 +165,13 @@ defmodule SelectoComponents.Form.QueryOperationsTest do
   end
 
   defp selecto do
-    Selecto.configure(domain(), nil)
+    Selecto.configure!(domain(), nil)
   end
 
   defp private_selecto do
     domain()
     |> Map.put(:components, %{query_params: false})
-    |> Selecto.configure(nil)
+    |> Selecto.configure!(nil)
   end
 
   defp domain do

@@ -82,7 +82,7 @@ defmodule SelectoComponents.ExportedViewsServiceTest do
           context: "/orders",
           signature_version: 1,
           cache_ttl_hours: 3,
-          snapshot_blob: ExportedViews.encode_term(%{params: %{"view_mode" => "detail"}}),
+          snapshot_blob: snapshot_blob(),
           cache_blob: ExportedViews.encode_term(render_payload()),
           cache_generated_at: ~U[2026-03-16 08:00:00Z],
           cache_expires_at: DateTime.add(DateTime.utc_now(), 3_600, :second),
@@ -114,7 +114,7 @@ defmodule SelectoComponents.ExportedViewsServiceTest do
           view_type: "detail",
           signature_version: 1,
           cache_ttl_hours: 3,
-          snapshot_blob: ExportedViews.encode_term(%{params: %{"view_mode" => "detail"}}),
+          snapshot_blob: snapshot_blob(),
           cache_blob: ExportedViews.encode_term(render_payload()),
           cache_generated_at: ~U[2026-03-16 08:00:00Z],
           cache_expires_at: DateTime.add(DateTime.utc_now(), 3_600, :second),
@@ -162,7 +162,7 @@ defmodule SelectoComponents.ExportedViewsServiceTest do
           view_type: "detail",
           signature_version: 1,
           cache_ttl_hours: 3,
-          snapshot_blob: ExportedViews.encode_term(%{params: %{"view_mode" => "detail"}}),
+          snapshot_blob: snapshot_blob(),
           cache_blob: ExportedViews.encode_term(render_payload()),
           cache_generated_at: ~U[2026-03-16 08:00:00Z],
           cache_expires_at: DateTime.add(DateTime.utc_now(), 3_600, :second),
@@ -197,7 +197,7 @@ defmodule SelectoComponents.ExportedViewsServiceTest do
           context: "/orders",
           signature_version: 1,
           cache_ttl_hours: 3,
-          snapshot_blob: ExportedViews.encode_term(%{params: %{"view_mode" => "detail"}}),
+          snapshot_blob: snapshot_blob(),
           cache_blob: ExportedViews.encode_term(%{}),
           cache_generated_at: ~U[2026-03-16 08:00:00Z],
           cache_expires_at: DateTime.add(DateTime.utc_now(), 3_600, :second),
@@ -224,7 +224,7 @@ defmodule SelectoComponents.ExportedViewsServiceTest do
           context: "/orders",
           signature_version: 1,
           cache_ttl_hours: 3,
-          snapshot_blob: ExportedViews.encode_term(%{params: %{"view_mode" => "detail"}}),
+          snapshot_blob: snapshot_blob(),
           cache_blob: nil
         },
         []
@@ -232,6 +232,36 @@ defmodule SelectoComponents.ExportedViewsServiceTest do
 
     assert {:ok, updated_view} = Service.rotate_signature(Adapter, view)
     assert ExportedViews.field(updated_view, :signature_version) == 2
+  end
+
+  test "resolve_for_embed refuses cached rows whose snapshot has no host scope" do
+    {:ok, view} =
+      Adapter.create_exported_view(
+        %{
+          public_id: "pub_unscoped",
+          name: "Old export",
+          context: "/orders",
+          signature_version: 1,
+          cache_ttl_hours: 3,
+          snapshot_blob: ExportedViews.encode_term(%{params: %{"view_mode" => "detail"}}),
+          cache_blob: ExportedViews.encode_term(render_payload()),
+          cache_expires_at: DateTime.add(DateTime.utc_now(), 3_600, :second),
+          ip_allowlist_text: nil
+        },
+        []
+      )
+
+    token = Token.sign(view, endpoint: TestEndpoint)
+
+    assert {:error, %SelectoComponents.HostScope.Error{reason: :missing_host_scope}} =
+             Service.resolve_for_embed(Adapter, "pub_unscoped", token, {127, 0, 0, 1},
+               endpoint: TestEndpoint
+             )
+  end
+
+  defp snapshot_blob do
+    {:ok, host_scope} = SelectoComponents.HostScope.capture(%{set: %{}})
+    ExportedViews.encode_term(%{params: %{"view_mode" => "detail"}, host_scope: host_scope})
   end
 
   defp render_payload do

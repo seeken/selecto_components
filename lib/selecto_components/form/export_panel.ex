@@ -29,6 +29,7 @@ defmodule SelectoComponents.Form.ExportPanel do
   attr(:view_config, :map, required: true)
   attr(:path, :any, default: nil)
   attr(:tenant_context, :any, default: nil)
+  attr(:selecto_scope_baseline, :any, default: nil)
 
   def panel(assigns) do
     ~H"""
@@ -199,6 +200,7 @@ defmodule SelectoComponents.Form.ExportPanel do
         view_config={@view_config}
         path={@path}
         tenant_context={@tenant_context}
+        selecto_scope_baseline={@selecto_scope_baseline}
       />
 
       <.live_component
@@ -221,6 +223,7 @@ defmodule SelectoComponents.Form.ExportPanel do
         view_config={@view_config}
         path={@path}
         tenant_context={@tenant_context}
+        selecto_scope_baseline={@selecto_scope_baseline}
       />
     </div>
     """

@@ -37,6 +37,7 @@ defmodule SelectoComponents.ExportedViews.EmbedLive do
   alias SelectoComponents.ExportedViews
   alias SelectoComponents.ExportedViews.Renderer
   alias SelectoComponents.ExportedViews.Service
+  alias SelectoComponents.HostScope
 
   def mount(%{"public_id" => public_id} = params, _session, socket, opts) do
     adapter = Keyword.fetch!(opts, :adapter)
@@ -182,7 +183,7 @@ defmodule SelectoComponents.ExportedViews.EmbedLive do
 
   defp assign_error(socket, reason) do
     error =
-      ErrorBuilder.build(inspect(reason),
+      ErrorBuilder.build(embed_error_detail(reason),
         stage: :persistence,
         category: embed_error_category(reason),
         code: embed_error_code(reason),
@@ -198,6 +199,9 @@ defmodule SelectoComponents.ExportedViews.EmbedLive do
     |> assign(:snapshot, nil)
   end
 
+  defp embed_error_detail(%HostScope.Error{reason: reason}), do: inspect(reason)
+  defp embed_error_detail(reason), do: inspect(reason)
+
   defp embed_error_title(:not_found), do: "Export not found"
   defp embed_error_title(:invalid_signature), do: "Signature rejected"
   defp embed_error_title(:forbidden), do: "Access blocked"
@@ -211,6 +215,8 @@ defmodule SelectoComponents.ExportedViews.EmbedLive do
     do: :authorization
 
   defp embed_error_category({:capability_denied, _message, _details}), do: :authorization
+
+  defp embed_error_category(%HostScope.Error{}), do: :authorization
 
   defp embed_error_category(_), do: :runtime
 
@@ -231,6 +237,10 @@ defmodule SelectoComponents.ExportedViews.EmbedLive do
     do: "This exported view has been disabled by an administrator."
 
   defp embed_error_message({:capability_denied, message, _details}), do: message
+
+  defp embed_error_message(%HostScope.Error{}),
+    do:
+      "This exported view cannot be limited to the rows it was made from. Its owner must create it again."
 
   defp embed_error_message(reason),
     do: "The exported view could not be loaded: #{inspect(reason)}"

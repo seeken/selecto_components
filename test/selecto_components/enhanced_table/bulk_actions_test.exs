@@ -192,6 +192,23 @@ defmodule SelectoComponents.EnhancedTable.BulkActionsTest do
     assert detail_data.component_assigns.target.ids == ["42"]
   end
 
+  test "select all takes ids only from an id column" do
+    for {results, selected} <- [
+          {%{rows: [["First"], ["Second"]], columns: ["title"]}, []},
+          {%{rows: [["First", 7], {"Second", 8}], columns: ["title", "id"]}, ["7", "8"]}
+        ] do
+      socket =
+        Phoenix.Component.assign(%Phoenix.LiveView.Socket{},
+          query_results: results,
+          selected_rows: MapSet.new(),
+          selection_mode: :multiple
+        )
+
+      assert {:noreply, socket} = BulkActions.handle_event("select_all", %{}, socket)
+      assert socket.assigns.selected_rows |> Enum.map(&to_string/1) |> Enum.sort() == selected
+    end
+  end
+
   defp bulk_contract do
     %{
       actions: %{

@@ -4,16 +4,16 @@ defmodule SelectoComponents.ExportedViews.Renderer do
   alias SelectoComponents.ExportedViews
   alias SelectoComponents.ExportedViews.StateBuilder
   alias SelectoComponents.Form.ParamsState
+  alias SelectoComponents.HostScope
 
   @spec render_snapshot(map(), keyword()) :: {:ok, map(), map()} | {:error, term()}
   def render_snapshot(snapshot, opts \\ []) when is_map(snapshot) do
-    with {:ok, runtime} <- SelectoComponents.RuntimeProvider.resolve(snapshot, opts) do
-      selecto =
-        Selecto.configure!(snapshot.domain, runtime.connection,
-          adapter: runtime.adapter,
-          validate: false
-        )
-
+    with {:ok, _scope} <- HostScope.fetch(snapshot),
+         {:ok, runtime} <- SelectoComponents.RuntimeProvider.resolve(snapshot, opts),
+         {:ok, selecto} <-
+           snapshot.domain
+           |> Selecto.configure!(runtime.connection, adapter: runtime.adapter, validate: false)
+           |> HostScope.restore_snapshot(snapshot, runtime.metadata) do
       assigns =
         snapshot.views
         |> StateBuilder.initial_assigns(selecto)

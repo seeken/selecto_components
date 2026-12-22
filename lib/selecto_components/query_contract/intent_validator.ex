@@ -11,6 +11,30 @@ defmodule SelectoComponents.QueryContract.IntentValidator do
   @sort_directions ~w(asc desc)
   @filter_field_keys [:field, :id, :filter]
   @comparator_keys [:comparator, :comp, :operator, :op]
+  @metric_function_keys [:function, :aggregate_function, :aggregate, :format]
+
+  # Names for the same part of a query. Only one of each group is executed, so
+  # a request that fills two of them differently could be validated under one
+  # and executed under the other.
+  @parameter_aliases [
+    [:selected, :select],
+    [:aggregate, :aggregates, :metrics],
+    [:order_by, :sort],
+    [:filters]
+  ]
+  @graph_parameter_aliases [[:graph_group_by], [:graph_aggregate], [:group_by], [:x_axis]] ++
+                             [[:y_axis], [:series], [:color_by]]
+
+  @map_field_keys [
+    :geometry_field,
+    :latitude_field,
+    :longitude_field,
+    :track_path_field,
+    :popup_field,
+    :color_field,
+    :track_by,
+    :track_order_field
+  ]
 
   @type diagnostic :: %{
           required(:code) => atom(),
@@ -33,6 +57,7 @@ defmodule SelectoComponents.QueryContract.IntentValidator do
 
     errors =
       view_mode_errors ++
+        validate_parameter_aliases(intent) ++
         if view_mode_errors == [] do
           validate_mode_intent(view_mode, intent, indexes)
         else
@@ -157,25 +182,129 @@ defmodule SelectoComponents.QueryContract.IntentValidator do
 
   defp validate_mode_intent(view_mode, intent, indexes)
        when view_mode in ["graph", "timeseries"] do
-    validate_groupable_fields(intent, indexes, [:graph_group_by, :group_by, :x_axis], "group_by") ++
-      validate_metrics(intent, indexes, [:graph_aggregate, :aggregate, :metrics, :y_axis]) ++
+    group_keys = executed_keys(intent, [:graph_group_by, :group_by, :x_axis])
+    metric_keys = executed_keys(intent, [:graph_aggregate, :aggregate, :y_axis])
+
+    metric_keys =
+      if metric_keys == [],
+        do: Enum.filter([:metrics, :aggregates], &map_has_key?(intent, &1)) |> Enum.take(1),
+        else: metric_keys
+
+    Enum.flat_map(group_keys, &validate_groupable_fields(intent, indexes, [&1], "group_by")) ++
+      Enum.flat_map(metric_keys, &validate_metrics(intent, indexes, [&1])) ++
       validate_groupable_fields(intent, indexes, [:series], "series") ++
+      validate_groupable_fields(intent, indexes, [:color_by], "color_by") ++
       validate_filters(intent, indexes)
   end
 
   defp validate_mode_intent("map", intent, indexes) do
     validate_selected(intent, indexes) ++
+      validate_map_fields(intent, indexes) ++
       validate_filters(intent, indexes) ++
       validate_order_by(intent, indexes)
   end
 
   defp validate_mode_intent(_view_mode, _intent, _indexes), do: []
 
+  # A graph runs the first of these parameters that is a map. Those before it
+  # are validated too: they name fields even though they are not executed.
+  defp executed_keys(intent, keys) do
+    keys
+    |> Enum.filter(&map_has_key?(intent, &1))
+    |> Enum.reduce_while([], fn key, acc ->
+      if is_map(map_get(intent, key)),
+        do: {:halt, [key | acc]},
+        else: {:cont, [key | acc]}
+    end)
+    |> Enum.reverse()
+  end
+
+  defp validate_parameter_aliases(intent) do
+    Enum.flat_map(@parameter_aliases ++ @graph_parameter_aliases, fn [name | _] = keys ->
+      supplied = supplied_parameters(intent, keys)
+
+      if supplied
+         |> Enum.map(fn {_key, value} -> comparable(value) end)
+         |> Enum.uniq()
+         |> length() >
+           1 do
+        [
+          error(
+            :conflicting_parameters,
+            Atom.to_string(name),
+            "query intent gives the same parameter more than once with different values",
+            value: supplied |> Enum.map(fn {key, _value} -> to_string(key) end) |> Enum.uniq()
+          )
+        ]
+      else
+        []
+      end
+    end)
+  end
+
+  defp supplied_parameters(intent, keys) do
+    for key <- keys,
+        spelling <- [key, Atom.to_string(key)],
+        {:ok, value} <- [Map.fetch(intent, spelling)],
+        not is_nil(value),
+        do: {spelling, value}
+  end
+
+  # Keys and scalars as text, so atom- and string-keyed copies compare equal.
+  defp comparable(value) when is_struct(value), do: value
+
+  defp comparable(value) when is_map(value),
+    do: Map.new(value, fn {key, item} -> {to_string(key), comparable(item)} end)
+
+  defp comparable(value) when is_list(value), do: Enum.map(value, &comparable/1)
+
+  defp comparable(value) when is_tuple(value),
+    do: value |> Tuple.to_list() |> comparable()
+
+  defp comparable(value) when is_atom(value) and value not in [nil, true, false],
+    do: Atom.to_string(value)
+
+  defp comparable(value), do: value
+
+  # Every field a map reads, for the view and for each of its layers.
+  defp validate_map_fields(intent, indexes) do
+    {layers, layers_path} = intent_list(intent, [:map_layers])
+
+    layer_errors =
+      Enum.flat_map(layers, fn
+        {layer, path} when is_map(layer) -> map_field_errors(layer, "#{path}.", indexes)
+        {_layer, path} -> [error(:invalid_field_reference, path, "map layer must be a map")]
+      end)
+
+    map_field_errors(intent, "", indexes) ++
+      maybe_invalid_list(layer_errors, intent, layers_path, [:map_layers])
+  end
+
+  defp map_field_errors(config, path_prefix, indexes) do
+    for key <- @map_field_keys,
+        {_spelling, value} <- supplied_parameters(config, [key]),
+        field_id = map_field_id(value),
+        field_id != "",
+        error <-
+          validate_field_capability(
+            indexes,
+            field_id,
+            "detail_selectable",
+            :field_not_selectable,
+            path_prefix <> Atom.to_string(key)
+          ),
+        do: error
+  end
+
+  defp map_field_id(value) when is_binary(value), do: String.trim(value)
+  defp map_field_id(value) when is_atom(value), do: Atom.to_string(value)
+  defp map_field_id(value), do: inspect(value)
+
   defp validate_selected(intent, indexes) do
-    {selected, base_path} = intent_list(intent, [:select, :selected])
+    {selected, base_path} = intent_list(intent, [:selected, :select])
 
     Enum.flat_map(selected, fn {item, path} ->
-      case item_field_id(item) do
+      case selected_field_id(item) do
         nil ->
           [error(:invalid_field_reference, path, "selected item must include a field id")]
 
@@ -189,7 +318,7 @@ defmodule SelectoComponents.QueryContract.IntentValidator do
           )
       end
     end)
-    |> maybe_invalid_list(intent, base_path, [:select, :selected])
+    |> maybe_invalid_list(intent, base_path, [:selected, :select])
   end
 
   defp validate_filters(intent, indexes) do
@@ -272,7 +401,7 @@ defmodule SelectoComponents.QueryContract.IntentValidator do
     |> maybe_invalid_list(intent, base_path, keys)
   end
 
-  defp validate_metrics(intent, indexes, keys \\ [:metrics, :aggregate, :aggregates, :selected]) do
+  defp validate_metrics(intent, indexes, keys \\ [:aggregate, :aggregates, :metrics, :selected]) do
     {metrics, base_path} = intent_list(intent, keys)
 
     errors =
@@ -283,6 +412,17 @@ defmodule SelectoComponents.QueryContract.IntentValidator do
         cond do
           is_nil(field_id) ->
             [error(:invalid_field_reference, "#{path}.field", "metric must include a field id")]
+
+          values = conflicting_metric_functions(metric, base_path) ->
+            [
+              error(
+                :ambiguous_aggregate_function,
+                "#{path}.function",
+                "metric names more than one aggregate function",
+                field: string_id(field_id),
+                value: values
+              )
+            ]
 
           true ->
             validate_field_capability(
@@ -303,6 +443,15 @@ defmodule SelectoComponents.QueryContract.IntentValidator do
 
     maybe_invalid_list(errors, intent, base_path, keys)
   end
+
+  # A graph's y_axis executes `function` and ignores the rest, as validation
+  # does. Elsewhere `format` alone can choose what is computed.
+  defp conflicting_metric_functions(_metric, "y_axis"), do: nil
+
+  defp conflicting_metric_functions(metric, _base_path) when is_map(metric),
+    do: conflicting_values(metric, @metric_function_keys, &string_id/1)
+
+  defp conflicting_metric_functions(_metric, _base_path), do: nil
 
   # Column sorting (a table header click) replaces the order in every view
   # mode, so it is validated regardless of the mode-specific checks.
@@ -835,6 +984,11 @@ defmodule SelectoComponents.QueryContract.IntentValidator do
   end
 
   defp filter_field_id(_filter, _indexes), do: nil
+
+  # A detail column can also be a saved `{uuid, field, config}` triple.
+  defp selected_field_id([_uuid, field, _config]), do: selected_field_id(field)
+  defp selected_field_id({_uuid, field, _config}), do: selected_field_id(field)
+  defp selected_field_id(item), do: item_field_id(item)
 
   defp item_field_id(value) when is_binary(value) or is_atom(value), do: string_id(value)
 

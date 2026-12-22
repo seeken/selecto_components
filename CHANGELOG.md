@@ -10,6 +10,34 @@ CHANGES
 Unreleased
 ----------
 
+- **Security, action required:** exported views and scheduled exports now save
+  the host's row scope (tenant, required filters, host filters, policy) and
+  reapply it on every run. Exports saved by earlier versions have no scope and
+  are refused, as are their cached results: recreate them. Creating an export
+  fails when the scope cannot be saved (retargets, set operations, functions,
+  nested queries). A `tenant_context` is enforced on the domain's
+  `tenant_field`; a domain without one needs a runtime provider that returns
+  `metadata: %{tenant_id: id}` for the tenant its connection belongs to.
+- **Security:** the intent validator refuses parameter aliases that disagree
+  (`select`/`selected`, `metrics`/`aggregate`, `sort`/`order_by`), and
+  validates graph `color_by` and every map field, per layer too.
+- **Security:** filter validation and execution share one section predicate. A
+  row flagged `is_section` that is not a well-formed section is refused.
+- **Security:** map popups and track arrows are built as DOM text, map colors
+  must be complete hex, `rgb()`, `hsl()` or named colors, and the map
+  attribution comes only from the domain or view options. The Attribution
+  input and URL parameter are gone.
+- **Security:** detail queries select the primary key as a hidden column when
+  bulk actions are defined, and only it identifies a row. Rows without it, or
+  with a composite key, cannot be selected.
+- **Security:** lookup, star and tag filter options are read through the
+  host-scoped Selecto. When it cannot be applied (no join to the lookup table,
+  or a raw `query_where`), the filter has no options.
+- **Security:** row links and iframe URLs refuse whitespace, control characters
+  and backslashes. Map queries are limited to `max_points`, at most 10,000.
+  Exported views refuse invalid IP allowlist entries on save, and an allowlist
+  is open only when it is blank.
+- The canonical action telemetry event keeps its action fields.
 - Execution plans record the host-assigned Selecto's filters as host scope
   (`Selecto.Tenant.mark_host_scope/1`) before any user filter or segment, so
   on MySQL and MariaDB a host site pin or tenantless scope compares exactly.

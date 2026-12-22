@@ -29,7 +29,7 @@ defmodule SelectoComponents.Views.Aggregate.GridExecutionTest do
 
     query =
       domain
-      |> Selecto.configure(self(), adapter: Adapter, validate: false)
+      |> Selecto.configure!(self(), adapter: Adapter, validate: false)
       |> Selecto.select(["id"])
 
     {result, _, _} =

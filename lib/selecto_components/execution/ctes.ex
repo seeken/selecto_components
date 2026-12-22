@@ -21,6 +21,23 @@ defmodule SelectoComponents.Execution.CTEs do
   def sync_view_config(view_config, _selecto), do: view_config
 
   def apply_for_params(selecto, params) when is_map(params) do
+    selecto
+    |> names_for_params(params)
+    |> Enum.reduce(selecto, fn name, acc ->
+      if name in ColumnCatalog.available_cte_names(acc) and not cte_already_applied?(acc, name) do
+        Selecto.with_cte(acc, name)
+      else
+        acc
+      end
+    end)
+  end
+
+  def apply_for_params(selecto, _params), do: selecto
+
+  @doc """
+  The CTE names that `apply_for_params/2` attaches for `params`.
+  """
+  def names_for_params(selecto, params) when is_map(params) do
     explicit_names =
       params
       |> ctes_from_params([])
@@ -29,20 +46,8 @@ defmodule SelectoComponents.Execution.CTEs do
 
     derived_names = derived_cte_names_from_params(params, selecto)
 
-    Enum.reduce(explicit_names ++ derived_names, selecto, fn
-      name, acc when is_binary(name) and name != "" ->
-        if name in ColumnCatalog.available_cte_names(acc) and not cte_already_applied?(acc, name) do
-          Selecto.with_cte(acc, name)
-        else
-          acc
-        end
-
-      _name, acc ->
-        acc
-    end)
+    Enum.filter(explicit_names ++ derived_names, &(is_binary(&1) and &1 != ""))
   end
-
-  def apply_for_params(selecto, _params), do: selecto
 
   defp ctes_from_params(params, default) when is_map(params) do
     case Map.get(params, "ctes") do

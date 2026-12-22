@@ -13,6 +13,7 @@ defmodule SelectoComponents.Views.Detail.Component do
   alias SelectoComponents.EnhancedTable.Sorting
   alias SelectoComponents.Form.ColumnCatalog
   alias SelectoComponents.Presentation
+  alias SelectoComponents.SafeURL
   alias SelectoComponents.Theme
   alias SelectoComponents.Views.Detail.RowActions
   use Phoenix.LiveComponent
@@ -183,10 +184,11 @@ defmodule SelectoComponents.Views.Detail.Component do
         Map.get(assigns.selecto.set, :columns, [])
       )
 
+    primary_key = Actions.selection_id_field(Selecto.domain(assigns.selecto))
+
     selection_records =
       normalized_results
-      |> Enum.with_index(row_offset)
-      |> Enum.map(fn {row, absolute_idx} ->
+      |> Enum.map(fn row ->
         row_values = normalize_row_values(row, columns_from_query, aliases_from_query)
 
         record =
@@ -198,8 +200,9 @@ defmodule SelectoComponents.Views.Detail.Component do
             aliases_from_query
           )
 
-        {row_selection_id(record, absolute_idx), record}
+        {row_selection_id(record, primary_key), record}
       end)
+      |> Enum.reject(fn {id, _record} -> is_nil(id) end)
 
     bulk_action_items =
       assigns
@@ -250,6 +253,7 @@ defmodule SelectoComponents.Views.Detail.Component do
         selected_rows: selected_rows,
         selection_count: selection_count,
         bulk_actions_enabled: bulk_actions_enabled,
+        primary_key: primary_key,
         select_all: selection_count > 0 and selection_count == length(visible_row_ids),
         visible_selection_count: selection_count,
         bulk_actions_component_id:
@@ -497,7 +501,7 @@ defmodule SelectoComponents.Views.Detail.Component do
                   @query_columns,
                   @query_aliases
                 ) %>
-              <% row_selection_id = row_selection_id(row_action_context, absolute_idx) %>
+              <% row_selection_id = row_selection_id(row_action_context, @primary_key) %>
               <% resolved_row_link =
                 if @row_action && @row_action.type == :external_link && @row_action_missing_fields == [] do
                   @row_action
@@ -1162,12 +1166,16 @@ defmodule SelectoComponents.Views.Detail.Component do
     Enum.at(row_values, idx)
   end
 
-  defp row_selection_id(%{field_values: field_values, display_record: display_record}, fallback) do
-    field_values
-    |> map_get_flexible("id")
-    |> Kernel.||(map_get_flexible(display_record, "id"))
-    |> Kernel.||(fallback)
-    |> to_string()
+  # Only the selected primary key identifies a row. A row without it cannot be
+  # selected: its position, or a column that happens to be aliased "id", would
+  # make a bulk action change some other record.
+  defp row_selection_id(_record, nil), do: nil
+
+  defp row_selection_id(%{field_values: field_values}, primary_key) do
+    case map_get_flexible(field_values, primary_key) do
+      nil -> nil
+      id -> to_string(id)
+    end
   end
 
   defp sanitize_row_link(nil), do: nil
@@ -1371,31 +1379,7 @@ defmodule SelectoComponents.Views.Detail.Component do
     end
   end
 
-  defp sanitize_href(href) when is_binary(href) do
-    trimmed = String.trim(href)
-    lower = String.downcase(trimmed)
-    uri = URI.parse(trimmed)
-
-    cond do
-      trimmed == "" ->
-        nil
-
-      String.contains?(trimmed, <<0>>) ->
-        nil
-
-      uri.scheme in ["http", "https"] ->
-        trimmed
-
-      is_nil(uri.scheme) and not String.starts_with?(trimmed, "//") and
-          not String.starts_with?(lower, ["javascript:", "data:", "vbscript:"]) ->
-        trimmed
-
-      true ->
-        nil
-    end
-  end
-
-  defp sanitize_href(_href), do: nil
+  defp sanitize_href(href), do: SafeURL.sanitize(href)
 
   defp safe_link_html(text, href) when is_binary(text) and is_binary(href) do
     escaped_text = text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()

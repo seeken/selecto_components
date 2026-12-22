@@ -6,7 +6,8 @@ defmodule SelectoComponents.Execution.Plan do
   plan that can be inspected and tested independently from query execution.
   """
 
-  import SelectoComponents.Helpers.Filters, only: [filter_recurse_strict: 3]
+  import SelectoComponents.Helpers.Filters,
+    only: [filter_recurse_strict: 3, malformed_section?: 1, section?: 1]
 
   alias SelectoComponents.Form.ColumnCatalog
   alias SelectoComponents.Execution.CTEs
@@ -50,7 +51,7 @@ defmodule SelectoComponents.Execution.Plan do
       |> ParamsState.canonicalize_form_params(socket.assigns[:selecto], presentation_context)
       |> put_runtime_presentation_context(presentation_context)
 
-    scope_baseline = scope_baseline(socket.assigns)
+    scope_baseline = host_selecto(socket.assigns)
 
     selecto =
       scope_baseline
@@ -77,7 +78,9 @@ defmodule SelectoComponents.Execution.Plan do
     {view_set, view_meta} =
       case view_tuple do
         {_id, _module, _name, _opt} = tuple ->
-          ViewRuntime.view(tuple, params, columns_map, filtered, selecto)
+          tuple
+          |> put_action_contract(socket.assigns)
+          |> ViewRuntime.view(params, columns_map, filtered, selecto)
 
         nil ->
           raise "View mode '#{selected_view}' not found in configured views"
@@ -134,12 +137,17 @@ defmodule SelectoComponents.Execution.Plan do
 
   def scope_signature(_selecto), do: nil
 
-  # After a run the socket holds the planned Selecto, whose set carries the
-  # previous query. Plans start from the Selecto the host assigned instead,
-  # with its filters, required filters, tenant, policy and runtime intact. A
-  # Selecto that is not the last planned one was assigned or changed by the
-  # host and becomes the new baseline.
-  defp scope_baseline(assigns) do
+  @doc """
+  The Selecto the host assigned, without the filters and view of the last run.
+
+  After a run the socket holds the planned Selecto, whose set carries the
+  previous query. Plans and exports start from the Selecto the host assigned
+  instead, with its filters, required filters, tenant, policy and runtime
+  intact. A Selecto that is not the last planned one was assigned or changed by
+  the host and becomes the new baseline.
+  """
+  @spec host_selecto(map()) :: map() | nil
+  def host_selecto(assigns) do
     current = Map.get(assigns, :selecto)
 
     case Map.get(assigns, @scope_baseline_assign) do
@@ -151,9 +159,14 @@ defmodule SelectoComponents.Execution.Plan do
   # The host-assigned Selecto's filters are its row scope (a site pin, a
   # tenantless scope): they are recorded as host scope before any user filter
   # or segment is applied, so MySQL and MariaDB compare them exactly
-  # (Selecto.Tenant.mark_host_scope/1). User filters stay the caller's.
+  # (Selecto.Tenant.mark_host_scope/1). User filters stay the caller's. The
+  # record is kept when it is empty too, so HostScope can tell a planned
+  # query's user filters from a host's.
   defp rebuild_selecto(host_selecto) do
-    host_selecto = Selecto.Tenant.mark_host_scope(host_selecto)
+    host_selecto =
+      host_selecto
+      |> Selecto.Tenant.mark_host_scope()
+      |> update_in([Access.key(:set)], &Map.put_new(&1, :host_filtered, []))
 
     case Selecto.tenant(host_selecto) do
       nil -> host_selecto
@@ -190,7 +203,7 @@ defmodule SelectoComponents.Execution.Plan do
     |> Map.values()
     |> Enum.filter(fn f ->
       is_map(f) and Map.has_key?(f, "section") and
-        (Map.has_key?(f, "filter") or Map.get(f, "is_section") in ["Y", true, "true"])
+        (Map.has_key?(f, "filter") or section?(f) or malformed_section?(f))
     end)
     |> Enum.reduce(%{}, fn f, acc ->
       Map.put(acc, Map.get(f, "section"), Map.get(acc, Map.get(f, "section"), []) ++ [f])
@@ -209,7 +222,7 @@ defmodule SelectoComponents.Execution.Plan do
       params
       |> Map.get("filters", %{})
       |> Map.values()
-      |> Enum.filter(&(is_map(&1) and Map.get(&1, "is_section") not in ["Y", true, "true"]))
+      |> Enum.filter(&(is_map(&1) and not section?(&1)))
 
     params
     |> Map.put("filters", filters)
@@ -235,6 +248,21 @@ defmodule SelectoComponents.Execution.Plan do
       reason: inspect(error)
     }
   end
+
+  # A contract assigned next to the view, rather than declared in the domain,
+  # decides which hidden columns the detail query needs for its actions.
+  defp put_action_contract({:detail, module, name, options} = view_tuple, assigns) do
+    case Enum.find_value([:action_contract, :write_contract], &Map.get(assigns, &1)) do
+      contract when is_map(contract) ->
+        {:detail, module, name,
+         options |> Enum.into(%{}) |> Map.put_new(:action_contract, contract)}
+
+      _none ->
+        view_tuple
+    end
+  end
+
+  defp put_action_contract(view_tuple, _assigns), do: view_tuple
 
   defp maybe_put_detail_page(params, :detail, socket) do
     if Map.has_key?(socket.assigns, :current_detail_page) do

@@ -2,6 +2,7 @@ defmodule SelectoComponents.Views.Detail.RowActions do
   @moduledoc false
 
   alias SelectoComponents.Actions
+  alias SelectoComponents.SafeURL
 
   @default_modal_action_id "__default_modal__"
   @generated_action_form_prefix "domain_action_form_"
@@ -98,31 +99,7 @@ defmodule SelectoComponents.Views.Detail.RowActions do
 
   def resolve_iframe_modal(_action, _row_context), do: nil
 
-  def sanitize_url(url) when is_binary(url) do
-    trimmed = String.trim(url)
-    lower = String.downcase(trimmed)
-    uri = URI.parse(trimmed)
-
-    cond do
-      trimmed == "" ->
-        nil
-
-      String.contains?(trimmed, <<0>>) ->
-        nil
-
-      uri.scheme in ["http", "https"] ->
-        trimmed
-
-      is_nil(uri.scheme) and not String.starts_with?(trimmed, "//") and
-          not String.starts_with?(lower, ["javascript:", "data:", "vbscript:"]) ->
-        trimmed
-
-      true ->
-        nil
-    end
-  end
-
-  def sanitize_url(_url), do: nil
+  def sanitize_url(url), do: SafeURL.sanitize(url)
 
   def resolve_live_component(%{type: :live_component, payload: payload}, row_context)
       when is_map(payload) do

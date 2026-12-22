@@ -68,7 +68,7 @@ defmodule SelectoComponents.TemplateSourceExecutorTest do
 
       selecto =
         domain()
-        |> Selecto.configure(parent, adapter: Adapter, validate: false)
+        |> Selecto.configure!(parent, adapter: Adapter, validate: false)
         |> Selecto.with_tenant(%{tenant_id: 7, required: true})
         |> Selecto.apply_tenant_scope()
         |> Selecto.filter({"status", "open"})
@@ -1166,14 +1166,14 @@ defmodule SelectoComponents.TemplateSourceExecutorTest do
 
   defp authorized_query do
     domain()
-    |> Selecto.configure(:compile_only, adapter: Adapter, validate: false)
+    |> Selecto.configure!(:compile_only, adapter: Adapter, validate: false)
     |> Selecto.with_tenant(%{tenant_id: 7, required: true})
     |> Selecto.apply_tenant_scope()
   end
 
   defp nested_authorized_query do
     nested_domain()
-    |> Selecto.configure(:compile_only, adapter: Adapter, validate: false)
+    |> Selecto.configure!(:compile_only, adapter: Adapter, validate: false)
     |> Selecto.with_tenant(%{tenant_id: 7, required: true})
     |> Selecto.apply_tenant_scope()
     |> Selecto.limit(10)

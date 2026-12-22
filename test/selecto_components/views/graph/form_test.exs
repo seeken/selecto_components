@@ -98,7 +98,7 @@ defmodule SelectoComponents.Views.Graph.FormTest do
   end
 
   defp selecto do
-    Selecto.configure(
+    Selecto.configure!(
       %{
         name: "GraphFormTest",
         source: %{

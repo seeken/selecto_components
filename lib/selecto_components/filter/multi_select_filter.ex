@@ -11,9 +11,7 @@ defmodule SelectoComponents.Filter.MultiSelectFilter do
 
   use Phoenix.LiveComponent
 
-  alias SelectoComponents.DBSupport
-
-  @identifier_regex ~r/^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$/
+  alias SelectoComponents.Filter.LookupOptions
 
   @impl true
   def mount(socket) do
@@ -200,7 +198,17 @@ defmodule SelectoComponents.Filter.MultiSelectFilter do
             end
 
           # Query options
-          options = query_table_options(selecto, table, id_field, display_field, limit)
+          options =
+            LookupOptions.list(
+              selecto,
+              %{
+                source_table: table,
+                id_field: id_field,
+                display_field: display_field,
+                colid: field
+              },
+              limit
+            )
 
           # Parse currently selected IDs from value
           current_value = socket.assigns[:value] || ""
@@ -223,92 +231,14 @@ defmodule SelectoComponents.Filter.MultiSelectFilter do
       assign(socket, options: [], selected_ids: [], loading: false)
   end
 
-  # Query database for ID+name pairs
-  defp query_table_options(selecto, table, id_field, display_field, limit) do
-    require Logger
-
-    with {:ok, safe_table} <- safe_sql_identifier(selecto, table),
-         {:ok, safe_id_field} <- safe_sql_identifier(selecto, id_field),
-         {:ok, safe_display_field} <- safe_sql_identifier(selecto, display_field),
-         {:ok, placeholder} <- placeholder(selecto, 1) do
-      query = """
-      SELECT #{safe_id_field} as id, #{safe_display_field} as name
-      FROM #{safe_table}
-      WHERE #{safe_display_field} IS NOT NULL
-      ORDER BY #{safe_display_field}
-      LIMIT #{placeholder}
-      """
-
-      case DBSupport.execute_raw_query(selecto, query, [limit], ["id", "name"]) do
-        {:ok, {rows, _columns, _aliases}} ->
-          Enum.map(rows, fn [id, name] ->
-            %{id: normalize_option_id(id), name: to_string(name)}
-          end)
-
-        {:error, error} ->
-          Logger.warning("Query error loading options: #{inspect(error)}")
-          []
-      end
-    else
-      {:error, :invalid_identifier} ->
-        Logger.warning("Query skipped for multi-select options due to invalid identifier")
-        []
-    end
-  end
-
-  defp safe_sql_identifier(selecto, value) when is_atom(value),
-    do: safe_sql_identifier(selecto, Atom.to_string(value))
-
-  defp safe_sql_identifier(selecto, value) when is_binary(value) do
-    trimmed = String.trim(value)
-
-    if Regex.match?(@identifier_regex, trimmed) do
-      adapter = DBSupport.adapter(selecto)
-
-      if Selecto.AdapterSupport.callback_available?(adapter, :quote_identifier, 1) do
-        quoted =
-          trimmed
-          |> String.split(".")
-          |> Enum.map_join(".", &adapter.quote_identifier/1)
-
-        {:ok, quoted}
-      else
-        {:error, :identifier_quoting_unavailable}
-      end
-    else
-      {:error, :invalid_identifier}
-    end
-  end
-
-  defp safe_sql_identifier(_selecto, _value), do: {:error, :invalid_identifier}
-
-  defp placeholder(selecto, index) do
-    adapter = DBSupport.adapter(selecto)
-
-    if Selecto.AdapterSupport.callback_available?(adapter, :placeholder, 1) do
-      {:ok, adapter.placeholder(index) |> IO.iodata_to_binary()}
-    else
-      {:error, :placeholder_unavailable}
-    end
-  end
-
   # Parse comma-separated IDs from value string
   defp parse_ids(value) when is_binary(value) do
     value
     |> String.split(",")
     |> Enum.map(&String.trim/1)
     |> Enum.reject(&(&1 == ""))
-    |> Enum.map(&normalize_option_id/1)
+    |> Enum.map(&LookupOptions.option_id/1)
   end
 
   defp parse_ids(_), do: []
-
-  defp normalize_option_id(id) when is_binary(id) do
-    case Ecto.UUID.load(id) do
-      {:ok, uuid} -> uuid
-      :error -> id
-    end
-  end
-
-  defp normalize_option_id(id), do: to_string(id)
 end
