@@ -386,10 +386,10 @@ defmodule SelectoComponents.Views.Aggregate.FormTest do
     html =
       render_component(GroupByConfig, %{
         id: "group-by-datetime-atom-options",
-        col: %{type: :datetime, name: "Attendance Created", colid: :atnd_created},
+        col: %{type: :datetime, name: "Attendance Created", colid: :attendance_created},
         uuid: "group-by-datetime-atom-options",
-        item: "atnd_created",
-        columns: [{:atnd_created, "Attendance Created", :datetime}],
+        item: "attendance_created",
+        columns: [{:attendance_created, "Attendance Created", :datetime}],
         fieldname: "group_by",
         prefix: "group_by[g0]",
         config: %{"format" => "year_buckets"}

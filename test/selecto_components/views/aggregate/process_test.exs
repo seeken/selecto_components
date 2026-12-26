@@ -251,10 +251,10 @@ defmodule SelectoComponents.Views.Aggregate.ProcessTest do
 
   test "group by supports postgres datetime atom year buckets" do
     columns = %{
-      "atnd_created" => %{
+      "attendance_created" => %{
         name: "Attendance Created",
         type: :datetime,
-        colid: :atnd_created
+        colid: :attendance_created
       }
     }
 
@@ -262,7 +262,7 @@ defmodule SelectoComponents.Views.Aggregate.ProcessTest do
       Process.group_by(
         %{
           "g1" => %{
-            "field" => "atnd_created",
+            "field" => "attendance_created",
             "format" => "year_buckets",
             "bucket_ranges" => "*/5"
           }
@@ -272,7 +272,7 @@ defmodule SelectoComponents.Views.Aggregate.ProcessTest do
       )
 
     assert {:field,
-            {:bucket, :atnd_created,
+            {:bucket, :attendance_created,
              %{
                kind: :year_increment,
                increment: 5,

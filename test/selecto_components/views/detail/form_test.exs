@@ -348,9 +348,9 @@ defmodule SelectoComponents.Views.Detail.FormTest do
       render_component(ColumnConfig, %{
         id: "detail-column-config-datetime-atom",
         theme: Theme.default_theme(:light),
-        item: "atnd_created",
-        col: %{type: :datetime, name: "Attendance Created", colid: :atnd_created},
-        columns: [{:atnd_created, "Attendance Created", :datetime}],
+        item: "attendance_created",
+        col: %{type: :datetime, name: "Attendance Created", colid: :attendance_created},
+        columns: [{:attendance_created, "Attendance Created", :datetime}],
         prefix: "selected[c0]",
         config: %{"format" => "year_buckets"}
       })

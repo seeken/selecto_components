@@ -1332,7 +1332,7 @@ defmodule SelectoComponents.Form.ParamsStateTest do
             {"g2", "event_start", %{"alias" => "Year", "format" => "year"}}
           ],
           aggregate: [
-            {"a1", "atnd_id", %{"alias" => "Attendees", "format" => "count"}}
+            {"a1", "attendee_id", %{"alias" => "Attendees", "format" => "count"}}
           ],
           per_page: "300"
         },
@@ -1358,7 +1358,7 @@ defmodule SelectoComponents.Form.ParamsStateTest do
            ]
 
     assert updated.views.graph.aggregate == [
-             {"a1", "atnd_id", %{"alias" => "Attendees", "format" => "count"}}
+             {"a1", "attendee_id", %{"alias" => "Attendees", "format" => "count"}}
            ]
 
     assert updated.views.graph.visual.type == "line"

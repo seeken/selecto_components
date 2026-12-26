@@ -276,7 +276,7 @@ defmodule SelectoComponents.Views.Graph.ComponentTest do
               {%{colid: :event_year, linked_to_next: false}, {:field, :event_year, "Year"}}
             ],
             aggregates: [
-              {:field, {:count, "atnd_id"}, "Attendee Count"}
+              {:field, {:count, "attendee_id"}, "Attendee Count"}
             ],
             color_by_groups: [
               {%{colid: :event_name, linked_to_next: true}, {:field, :event_name, "Event Name"}}

@@ -358,12 +358,12 @@ defmodule SelectoComponents.Views.Graph.ProcessTest do
 
     test "supports postgres datetime atom format tokens in graph grouping", %{columns: columns} do
       datetime_columns =
-        Map.put(columns, "atnd_created", %{colid: :atnd_created, type: :datetime})
+        Map.put(columns, "attendance_created", %{colid: :attendance_created, type: :datetime})
 
       params = %{
         "x_axis" => %{
           "1" => %{
-            "field" => "atnd_created",
+            "field" => "attendance_created",
             "index" => "0",
             "alias" => "Quarter",
             "format" => "YYYY-Q"
@@ -382,7 +382,7 @@ defmodule SelectoComponents.Views.Graph.ProcessTest do
       {view_set, _} = Process.view(nil, params, datetime_columns, [], nil)
       [{_col, field_selector}] = view_set.x_axis_groups
 
-      assert {:field, {:datetime_format, :atnd_created, "YYYY-Q", %{epoch_storage: nil}},
+      assert {:field, {:datetime_format, :attendance_created, "YYYY-Q", %{epoch_storage: nil}},
               "Quarter"} = field_selector
     end
 
