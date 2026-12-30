@@ -10,6 +10,9 @@ CHANGES
 Unreleased
 ----------
 
+- **Security:** a column with a `capability` is offered and read only if the
+  Selecto of the page was configured with it (`capabilities: [...]`). An
+  export keeps the list of the page that made it.
 - **Security, action required:** exported views and scheduled exports now save
   the host's row scope (tenant, required filters, host filters, policy) and
   reapply it on every run. Exports saved by earlier versions have no scope and

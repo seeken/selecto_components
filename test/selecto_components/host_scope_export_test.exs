@@ -59,6 +59,27 @@ defmodule SelectoComponents.HostScopeExportTest do
     assert_scoped_queries(["tenant_id", "region", "site_id"], [7, "west", 31])
   end
 
+  test "an export shows the columns that its page could, and no more" do
+    domain = put_in(domain(), [:source, :columns, :name, :capability], "orders.name")
+
+    page = fn capabilities ->
+      Selecto.configure!(domain, self(),
+        adapter: RecordingAdapter,
+        validate: false,
+        capabilities: capabilities
+      )
+      |> Selecto.with_tenant(7)
+      |> assigns()
+      |> snapshot()
+    end
+
+    assert {:ok, _payload, _stats} = render(page.(["orders.name"]))
+    assert Enum.any?(flush_queries(), fn {sql, _} -> sql =~ "name" end)
+
+    render(page.([]))
+    refute Enum.any?(flush_queries(), fn {sql, _} -> sql =~ "name" end)
+  end
+
   test "a page that has already run exports its host scope, not its user filters" do
     host = Selecto.filter(selecto(), [{"site_id", 31}])
     params = %{"view_mode" => "detail", "filters" => user_filter(), "selected" => selected()}

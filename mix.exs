@@ -47,7 +47,7 @@ defmodule SelectoComponents.MixProject do
       {:phoenix_live_view, "~> 1.1.4 or ~> 1.2.0"},
       # {:phoenix_html_helpers, "~> 1.0"},
       ecosystem_dep(:selecto, "selecto",
-        ref: "d58e218f4ff6a38ec003076775797ca75cc72fd2",
+        ref: "f531f8df242a54e06002c58b0b9e1862a51eadce",
         override: true
       ),
       ecosystem_dep(:selecto_templates, "selecto_templates",

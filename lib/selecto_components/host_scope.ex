@@ -95,7 +95,8 @@ defmodule SelectoComponents.HostScope do
            set: Map.take(set, @carried_keys ++ @clock_keys),
            tenant: Map.get(selecto, :tenant),
            tenant_limits: Map.get(selecto, :tenant_limits, []),
-           policy: Map.get(selecto, :policy)
+           policy: Map.get(selecto, :policy),
+           capabilities: capabilities(selecto)
          }}
 
       parts ->
@@ -137,6 +138,10 @@ defmodule SelectoComponents.HostScope do
        "This export was saved without its row scope. Delete it and create it again"
      )}
   end
+
+  # What the host said that the caller of this Selecto has.
+  defp capabilities(%Selecto{} = selecto), do: Selecto.capabilities(selecto)
+  defp capabilities(_selecto), do: []
 
   @doc "Puts a captured scope on a Selecto that holds no user filters."
   @spec restore(map(), scope()) :: map()

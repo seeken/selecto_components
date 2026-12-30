@@ -143,6 +143,7 @@ defmodule SelectoComponents.Form.ColumnCatalog do
       selecto.domain,
       selecto.runtime || Selecto.Runtime.Context.new(selecto.adapter, selecto.connection),
       adapter: selecto.adapter,
+      capabilities: Selecto.capabilities(selecto),
       validate: false
     )
   end

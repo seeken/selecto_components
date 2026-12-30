@@ -8,11 +8,15 @@ defmodule SelectoComponents.ExportedViews.Renderer do
 
   @spec render_snapshot(map(), keyword()) :: {:ok, map(), map()} | {:error, term()}
   def render_snapshot(snapshot, opts \\ []) when is_map(snapshot) do
-    with {:ok, _scope} <- HostScope.fetch(snapshot),
+    with {:ok, scope} <- HostScope.fetch(snapshot),
          {:ok, runtime} <- SelectoComponents.RuntimeProvider.resolve(snapshot, opts),
          {:ok, selecto} <-
            snapshot.domain
-           |> Selecto.configure!(runtime.connection, adapter: runtime.adapter, validate: false)
+           |> Selecto.configure!(runtime.connection,
+             adapter: runtime.adapter,
+             capabilities: Map.get(scope, :capabilities, []),
+             validate: false
+           )
            |> HostScope.restore_snapshot(snapshot, runtime.metadata) do
       assigns =
         snapshot.views

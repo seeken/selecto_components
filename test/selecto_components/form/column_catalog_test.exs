@@ -58,6 +58,20 @@ defmodule SelectoComponents.Form.ColumnCatalogTest do
     Selecto.configure!(domain, nil)
   end
 
+  test "the document of the fields has a column with a capability for a caller who has it" do
+    domain = put_in(selecto().domain, [:source, :columns, :status, :capability], "status")
+
+    fields = fn capabilities ->
+      domain
+      |> Selecto.configure!(nil, capabilities: capabilities)
+      |> ColumnCatalog.query_surface_by_field()
+      |> Map.keys()
+    end
+
+    assert "status" in fields.(["status"])
+    refute "status" in fields.([])
+  end
+
   test "picker_columns exposes cte-backed fields with a cte icon" do
     {_id, _name, metadata} =
       ColumnCatalog.picker_columns(selecto())
